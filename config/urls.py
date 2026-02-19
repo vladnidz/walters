@@ -18,8 +18,8 @@ urlpatterns = [
     # User management
     path("users/", include("walters.users.urls", namespace="users")),
     path("accounts/", include("allauth.urls")),
-    # Your stuff: custom urls includes go here
-    # ...
+    # Restaurant
+    path("restaurant/", include("walters.restaurant.urls", namespace="restaurant")),
     # Media files
     *static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT),
 ]

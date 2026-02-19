@@ -7,6 +7,39 @@ Smart Restaurant uses AI to modernize dining. Customers order from digital menus
 
 License: MIT
 
+## Quick Start (Docker)
+
+```bash
+# 1. Set your Anthropic API key
+echo "ANTHROPIC_API_KEY=sk-ant-..." >> .envs/.local/.django
+
+# 2. Start all services
+docker compose -f docker-compose.local.yml up --build
+
+# 3. Run migrations
+docker compose -f docker-compose.local.yml run --rm django python manage.py migrate
+
+# 4. Load sample menu data (categories, dishes, tables, pricing rule)
+docker compose -f docker-compose.local.yml run --rm django python manage.py loaddata sample_data
+
+# 5. Create a superuser (Manager role)
+docker compose -f docker-compose.local.yml run --rm django python manage.py createsuperuser
+# Then in Django Admin set role=manager for that account
+```
+
+The app will be at `http://localhost:8000`.
+
+### User Roles
+
+| Role | Dashboard URL | Access |
+|------|---------------|--------|
+| Customer | `/restaurant/menu/` | Browse menu, place orders, track status, pay bill |
+| Kitchen Staff | `/restaurant/kitchen/` | View order queue, update preparation status |
+| Waiter | `/restaurant/waiter/` | Delivery queue, table map, confirm deliveries |
+| Manager | `/restaurant/manager/` | Analytics, menu management, staff, dynamic pricing |
+
+Customers self-register. Staff/Manager accounts are created by a Manager from `/restaurant/manager/staff/add/`.
+
 ## Settings
 
 Moved to [settings](https://cookiecutter-django.readthedocs.io/en/latest/1-getting-started/settings.html).

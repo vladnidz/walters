@@ -1,0 +1,82 @@
+{% extends "restaurant/base_restaurant.html" %}
+
+{% load i18n %}
+
+{% block restaurant_title %}Waiter Dashboard{% endblock restaurant_title %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">🧑‍🍳 Waiter Dashboard</h2>
+    <a href="{% url 'restaurant:waiter_assign_table' %}" class="btn btn-primary btn-sm">
+      + Assign Table
+    </a>
+  </div>
+
+  <div class="row">
+    <!-- Ready Orders (Delivery Queue) -->
+    <div class="col-lg-7 mb-4">
+      <h4 class="border-bottom pb-2">📦 Ready for Delivery</h4>
+      {% if ready_orders %}
+        {% for order in ready_orders %}
+          <div class="card mb-3 border-success shadow-sm">
+            <div class="card-header bg-success text-white d-flex justify-content-between">
+              <span class="fw-bold">Order #{{ order.pk }}</span>
+              <span>Table {{ order.table.number }}</span>
+            </div>
+            <div class="card-body py-2">
+              <ul class="list-unstyled mb-2">
+                {% for item in order.items.all %}
+                  <li class="small">{{ item.menu_item.name }} × {{ item.quantity }}</li>
+                {% endfor %}
+              </ul>
+              {% if order.special_requests %}
+                <p class="text-muted small mb-2">📝 {{ order.special_requests }}</p>
+              {% endif %}
+              <form method="post" action="{% url 'restaurant:waiter_deliver_order' order.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success btn-sm">
+                  ✓ Mark Delivered
+                </button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="alert alert-light">No orders ready for delivery.</div>
+      {% endif %}
+    </div>
+
+    <!-- Table Map -->
+    <div class="col-lg-5 mb-4">
+      <h4 class="border-bottom pb-2">🗺 Table Status</h4>
+      <div class="row g-2">
+        {% for table in tables %}
+          <div class="col-6 col-sm-4">
+            <div class="card text-center p-2 table-{{ table.status }}">
+              <div class="fw-bold fs-5">T{{ table.number }}</div>
+              <div class="small text-muted">{{ table.capacity }} seats</div>
+              <span class="badge mt-1
+                           {% if table.status == 'free' %}bg-success
+                           {% elif table.status == 'occupied' %}bg-warning text-dark
+                           {% else %}bg-danger{% endif %}">
+                {{ table.get_status_display }}
+              </span>
+              {% if table.assigned_waiter %}
+                <div class="small text-muted mt-1">
+                  🧑 {{ table.assigned_waiter.name|default:table.assigned_waiter.email|truncatechars:12 }}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endblock content %}
+
+{% block inline_javascript %}
+  <script>
+    // Auto-refresh every 15 seconds
+    setTimeout(() => location.reload(), 15000);
+  </script>
+{% endblock inline_javascript %}

@@ -1,0 +1,120 @@
+{% extends "restaurant/base_restaurant.html" %}
+
+{% load i18n %}
+
+{% block restaurant_title %}Kitchen Display{% endblock restaurant_title %}
+
+{% block css %}
+  {{ block.super }}
+  <style>
+    body {
+      background: #1a1a2e;
+    }
+
+    .order-card {
+      background: #16213e;
+      color: #eaeaea;
+      border: none;
+      border-radius: 0.5rem;
+    }
+
+    .order-card.pending {
+      border-left: 5px solid #6c757d;
+    }
+
+    .order-card.preparing {
+      border-left: 5px solid #fd7e14;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(253, 126, 20, 0.3);
+      }
+
+      50% {
+        box-shadow: 0 0 0 8px rgba(253, 126, 20, 0);
+      }
+    }
+
+    .order-card .card-header {
+      background: #0f3460;
+      border-radius: 0.5rem 0.5rem 0 0;
+    }
+
+    .item-row {
+      border-bottom: 1px solid #2a2a4a;
+      padding: 0.35rem 0;
+    }
+  </style>
+{% endblock css %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="text-white fw-bold mb-0">🍳 Kitchen Display</h2>
+    <span class="badge bg-light text-dark fs-6" id="order-count">{{ orders|length }} active</span>
+  </div>
+
+  {% if not orders %}
+    <div class="text-center text-white-50 py-5">
+      <h4>All clear! No orders pending. 🎉</h4>
+    </div>
+  {% else %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+      {% for order in orders %}
+        <div class="col">
+          <div class="card order-card {{ order.status }} h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <span class="fw-bold">Order #{{ order.pk }} – Table {{ order.table.number }}</span>
+              <span class="badge {% if order.status == 'pending' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">
+                {{ order.get_status_display }}
+              </span>
+            </div>
+            <div class="card-body">
+              <p class="text-white-50 small mb-2">
+                Placed: {{ order.created_at|timesince }} ago
+              </p>
+              {% for item in order.items.all %}
+                <div class="item-row d-flex justify-content-between">
+                  <span>{{ item.menu_item.name }}</span>
+                  <span class="fw-bold text-warning">× {{ item.quantity }}</span>
+                </div>
+                {% if item.notes %}
+                  <div class="small text-info ps-2">📝 {{ item.notes }}</div>
+                {% endif %}
+              {% endfor %}
+              {% if order.special_requests %}
+                <div class="mt-2 small text-warning">
+                  ⚠ {{ order.special_requests }}
+                </div>
+              {% endif %}
+            </div>
+            <div class="card-footer bg-transparent border-top border-secondary">
+              <form method="post" action="{% url 'restaurant:kitchen_update_status' order.pk %}">
+                {% csrf_token %}
+                {% if order.status == 'pending' %}
+                  <input type="hidden" name="status" value="preparing" />
+                  <button type="submit" class="btn btn-warning w-100 fw-bold">
+                    Start Preparing →
+                  </button>
+                {% elif order.status == 'preparing' %}
+                  <input type="hidden" name="status" value="ready" />
+                  <button type="submit" class="btn btn-success w-100 fw-bold">
+                    Mark Ready ✓
+                  </button>
+                {% endif %}
+              </form>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock content %}
+
+{% block inline_javascript %}
+  <script>
+    // Auto-refresh every 10 seconds
+    setTimeout(() => location.reload(), 10000);
+  </script>
+{% endblock inline_javascript %}

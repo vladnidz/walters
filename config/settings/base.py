@@ -83,7 +83,7 @@ THIRD_PARTY_APPS = [
 
 LOCAL_APPS = [
     "walters.users",
-    # Your stuff: custom apps go here
+    "walters.restaurant",
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -103,7 +103,7 @@ AUTHENTICATION_BACKENDS = [
 # https://docs.djangoproject.com/en/dev/ref/settings/#auth-user-model
 AUTH_USER_MODEL = "users.User"
 # https://docs.djangoproject.com/en/dev/ref/settings/#login-redirect-url
-LOGIN_REDIRECT_URL = "users:redirect"
+LOGIN_REDIRECT_URL = "restaurant:dashboard"
 # https://docs.djangoproject.com/en/dev/ref/settings/#login-url
 LOGIN_URL = "account_login"
 
@@ -325,6 +325,25 @@ SOCIALACCOUNT_FORMS = {"signup": "walters.users.forms.UserSocialSignupForm"}
 # https://django-compressor.readthedocs.io/en/latest/quickstart/#installation
 INSTALLED_APPS += ["compressor"]
 STATICFILES_FINDERS += ["compressor.finders.CompressorFinder"]
+
+# Anthropic AI
+# ------------------------------------------------------------------------------
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
+
+# Celery Beat Schedule
+# ------------------------------------------------------------------------------
+from celery.schedules import crontab  # noqa: E402
+
+CELERY_BEAT_SCHEDULE = {
+    "apply-dynamic-pricing-hourly": {
+        "task": "walters.restaurant.tasks.apply_dynamic_pricing",
+        "schedule": crontab(minute=0),  # every hour on the hour
+    },
+    "reset-daily-order-counts": {
+        "task": "walters.restaurant.tasks.reset_daily_order_counts",
+        "schedule": crontab(hour=0, minute=0),  # midnight daily
+    },
+}
 
 # Your stuff...
 # ------------------------------------------------------------------------------

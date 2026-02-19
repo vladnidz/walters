@@ -1,0 +1,263 @@
+[
+  {
+    "model": "restaurant.category",
+    "pk": 1,
+    "fields": {
+      "name": "Starters",
+      "slug": "starters",
+      "display_order": 1
+    }
+  },
+  {
+    "model": "restaurant.category",
+    "pk": 2,
+    "fields": {
+      "name": "Main Courses",
+      "slug": "main-courses",
+      "display_order": 2
+    }
+  },
+  {
+    "model": "restaurant.category",
+    "pk": 3,
+    "fields": {
+      "name": "Desserts",
+      "slug": "desserts",
+      "display_order": 3
+    }
+  },
+  {
+    "model": "restaurant.category",
+    "pk": 4,
+    "fields": {
+      "name": "Drinks",
+      "slug": "drinks",
+      "display_order": 4
+    }
+  },
+  {
+    "model": "restaurant.menuitem",
+    "pk": 1,
+    "fields": {
+      "category": 1,
+      "name": "Bruschetta",
+      "description": "Toasted bread topped with fresh tomatoes, basil, and garlic drizzled with olive oil.",
+      "base_price": "6.50",
+      "current_price": "6.50",
+      "image": null,
+      "is_available": true,
+      "ingredients": "Bread, tomatoes, basil, garlic, olive oil",
+      "allergens": "Gluten",
+      "order_count_today": 0,
+      "order_count_total": 0
+    }
+  },
+  {
+    "model": "restaurant.menuitem",
+    "pk": 2,
+    "fields": {
+      "category": 1,
+      "name": "Soup of the Day",
+      "description": "Chef's seasonal soup served with a bread roll.",
+      "base_price": "5.00",
+      "current_price": "5.00",
+      "image": null,
+      "is_available": true,
+      "ingredients": "Seasonal vegetables, broth",
+      "allergens": "Gluten, Dairy",
+      "order_count_today": 0,
+      "order_count_total": 0
+    }
+  },
+  {
+    "model": "restaurant.menuitem",
+    "pk": 3,
+    "fields": {
+      "category": 2,
+      "name": "Grilled Salmon",
+      "description": "Atlantic salmon fillet grilled to perfection, served with seasonal vegetables and lemon butter sauce.",
+      "base_price": "18.50",
+      "current_price": "18.50",
+      "image": null,
+      "is_available": true,
+      "ingredients": "Salmon, seasonal vegetables, lemon, butter",
+      "allergens": "Fish, Dairy",
+      "order_count_today": 0,
+      "order_count_total": 0
+    }
+  },
+  {
+    "model": "restaurant.menuitem",
+    "pk": 4,
+    "fields": {
+      "category": 2,
+      "name": "Ribeye Steak (200g)",
+      "description": "Premium ribeye steak cooked to your preference, served with fries and peppercorn sauce.",
+      "base_price": "24.00",
+      "current_price": "24.00",
+      "image": null,
+      "is_available": true,
+      "ingredients": "Beef ribeye, potatoes, cream, peppercorns",
+      "allergens": "Dairy",
+      "order_count_today": 0,
+      "order_count_total": 0
+    }
+  },
+  {
+    "model": "restaurant.menuitem",
+    "pk": 5,
+    "fields": {
+      "category": 2,
+      "name": "Mushroom Risotto",
+      "description": "Creamy Arborio rice with wild mushrooms, parmesan and fresh herbs.",
+      "base_price": "14.00",
+      "current_price": "14.00",
+      "image": null,
+      "is_available": true,
+      "ingredients": "Arborio rice, wild mushrooms, parmesan, white wine, vegetable broth",
+      "allergens": "Dairy, Gluten",
+      "order_count_today": 0,
+      "order_count_total": 0
+    }
+  },
+  {
+    "model": "restaurant.menuitem",
+    "pk": 6,
+    "fields": {
+      "category": 3,
+      "name": "Chocolate Lava Cake",
+      "description": "Warm dark chocolate cake with a molten centre, served with vanilla ice cream.",
+      "base_price": "7.50",
+      "current_price": "7.50",
+      "image": null,
+      "is_available": true,
+      "ingredients": "Dark chocolate, eggs, butter, flour, vanilla ice cream",
+      "allergens": "Gluten, Dairy, Eggs",
+      "order_count_today": 0,
+      "order_count_total": 0
+    }
+  },
+  {
+    "model": "restaurant.menuitem",
+    "pk": 7,
+    "fields": {
+      "category": 3,
+      "name": "Tiramisu",
+      "description": "Classic Italian dessert with mascarpone, espresso-soaked ladyfingers and cocoa.",
+      "base_price": "6.50",
+      "current_price": "6.50",
+      "image": null,
+      "is_available": true,
+      "ingredients": "Mascarpone, ladyfingers, espresso, cocoa, eggs",
+      "allergens": "Gluten, Dairy, Eggs",
+      "order_count_today": 0,
+      "order_count_total": 0
+    }
+  },
+  {
+    "model": "restaurant.menuitem",
+    "pk": 8,
+    "fields": {
+      "category": 4,
+      "name": "Fresh Orange Juice",
+      "description": "Freshly squeezed orange juice.",
+      "base_price": "3.50",
+      "current_price": "3.50",
+      "image": null,
+      "is_available": true,
+      "ingredients": "Oranges",
+      "allergens": "",
+      "order_count_today": 0,
+      "order_count_total": 0
+    }
+  },
+  {
+    "model": "restaurant.menuitem",
+    "pk": 9,
+    "fields": {
+      "category": 4,
+      "name": "Sparkling Water (500ml)",
+      "description": "Chilled sparkling mineral water.",
+      "base_price": "2.00",
+      "current_price": "2.00",
+      "image": null,
+      "is_available": true,
+      "ingredients": "Mineral water, CO2",
+      "allergens": "",
+      "order_count_today": 0,
+      "order_count_total": 0
+    }
+  },
+  {
+    "model": "restaurant.table",
+    "pk": 1,
+    "fields": {
+      "number": 1,
+      "capacity": 2,
+      "status": "free",
+      "assigned_waiter": null
+    }
+  },
+  {
+    "model": "restaurant.table",
+    "pk": 2,
+    "fields": {
+      "number": 2,
+      "capacity": 4,
+      "status": "free",
+      "assigned_waiter": null
+    }
+  },
+  {
+    "model": "restaurant.table",
+    "pk": 3,
+    "fields": {
+      "number": 3,
+      "capacity": 4,
+      "status": "free",
+      "assigned_waiter": null
+    }
+  },
+  {
+    "model": "restaurant.table",
+    "pk": 4,
+    "fields": {
+      "number": 4,
+      "capacity": 6,
+      "status": "free",
+      "assigned_waiter": null
+    }
+  },
+  {
+    "model": "restaurant.table",
+    "pk": 5,
+    "fields": {
+      "number": 5,
+      "capacity": 6,
+      "status": "free",
+      "assigned_waiter": null
+    }
+  },
+  {
+    "model": "restaurant.table",
+    "pk": 6,
+    "fields": {
+      "number": 6,
+      "capacity": 8,
+      "status": "free",
+      "assigned_waiter": null
+    }
+  },
+  {
+    "model": "restaurant.pricingrule",
+    "pk": 1,
+    "fields": {
+      "name": "Default Pricing Rule",
+      "is_active": true,
+      "high_demand_threshold": 10,
+      "high_demand_increase_pct": "15.00",
+      "low_demand_threshold": 2,
+      "low_demand_decrease_pct": "10.00"
+    }
+  }
+]

@@ -1,0 +1,49 @@
+{% extends "restaurant/base_restaurant.html" %}
+
+{% load i18n %}
+
+{% block restaurant_title %}Staff Management{% endblock restaurant_title %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">👥 Staff Management</h2>
+    <a href="{% url 'restaurant:manager_staff_create' %}" class="btn btn-primary">+ Add Staff</a>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Active</th>
+          <th>Joined</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for member in staff %}
+          <tr>
+            <td>{{ member.name|default:"—" }}</td>
+            <td>{{ member.email }}</td>
+            <td>
+              <span class="badge
+                           {% if member.role == 'kitchen' %}bg-warning text-dark
+                           {% elif member.role == 'waiter' %}bg-info text-dark
+                           {% elif member.role == 'manager' %}bg-danger
+                           {% endif %}">
+                {{ member.get_role_display }}
+              </span>
+            </td>
+            <td>{% if member.is_active %}<span class="text-success">✓</span>{% else %}<span class="text-muted">✗</span>{% endif %}</td>
+            <td class="small text-muted">{{ member.date_joined|date:"d M Y" }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5" class="text-center text-muted">No staff accounts yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock content %}

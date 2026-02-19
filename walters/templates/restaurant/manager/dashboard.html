@@ -1,0 +1,113 @@
+{% extends "restaurant/base_restaurant.html" %}
+
+{% load i18n %}
+
+{% block restaurant_title %}Manager Dashboard{% endblock restaurant_title %}
+
+{% block content %}
+  <h2 class="fw-bold mb-4">📊 Analytics Dashboard</h2>
+
+  <!-- KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+      <div class="card border-0 shadow-sm text-center p-3">
+        <div class="text-muted small">Today's Revenue</div>
+        <div class="display-6 fw-bold text-success">€{{ today_revenue }}</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card border-0 shadow-sm text-center p-3">
+        <div class="text-muted small">Total Revenue</div>
+        <div class="display-6 fw-bold text-primary">€{{ total_revenue }}</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card border-0 shadow-sm text-center p-3">
+        <div class="text-muted small">Orders Today</div>
+        <div class="display-6 fw-bold text-dark">{{ orders_today }}</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card border-0 shadow-sm text-center p-3">
+        <div class="text-muted small">Avg Order Value</div>
+        <div class="display-6 fw-bold text-warning">€{{ avg_order_value|floatformat:2 }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Popular Dishes -->
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header fw-bold">🔥 Most Popular Dishes (All Time)</div>
+        <div class="card-body p-0">
+          <table class="table table-hover mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>#</th>
+                <th>Dish</th>
+                <th class="text-end">Orders</th>
+                <th class="text-end">Price</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in popular_items %}
+                <tr>
+                  <td>{{ forloop.counter }}</td>
+                  <td>{{ item.name }}</td>
+                  <td class="text-end">{{ item.order_count_total }}</td>
+                  <td class="text-end">€{{ item.current_price }}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4" class="text-center text-muted">No data yet.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders by Status (today) -->
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header fw-bold">📋 Today's Orders by Status</div>
+        <div class="card-body">
+          {% for item in status_counts %}
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="text-capitalize">{{ item.status }}</span>
+              <span class="badge bg-primary rounded-pill">{{ item.count }}</span>
+            </div>
+            <div class="progress mb-3" style="height: 6px;">
+              <div class="progress-bar"
+                   style="width: {% widthratio item.count orders_today 100 %}%"></div>
+            </div>
+          {% empty %}
+            <p class="text-muted">No orders today yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Links -->
+  <div class="row g-3 mt-2">
+    <div class="col-6 col-md-3">
+      <a href="{% url 'restaurant:manager_menu_list' %}"
+         class="btn btn-outline-primary w-100">🍽 Manage Menu</a>
+    </div>
+    <div class="col-6 col-md-3">
+      <a href="{% url 'restaurant:manager_staff_list' %}"
+         class="btn btn-outline-secondary w-100">👥 Manage Staff</a>
+    </div>
+    <div class="col-6 col-md-3">
+      <a href="{% url 'restaurant:manager_orders' %}"
+         class="btn btn-outline-dark w-100">📦 All Orders</a>
+    </div>
+    <div class="col-6 col-md-3">
+      <a href="{% url 'restaurant:manager_pricing' %}"
+         class="btn btn-outline-warning w-100">💰 Pricing Rules</a>
+    </div>
+  </div>
+{% endblock content %}

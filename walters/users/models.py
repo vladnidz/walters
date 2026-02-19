@@ -2,6 +2,7 @@
 from typing import ClassVar
 
 from django.contrib.auth.models import AbstractUser
+from django.db import models
 from django.db.models import CharField
 from django.db.models import EmailField
 from django.urls import reverse
@@ -17,12 +18,25 @@ class User(AbstractUser):
     check forms.SignupForm and forms.SocialSignupForms accordingly.
     """
 
+    class Role(models.TextChoices):
+        CUSTOMER = "customer", _("Customer")
+        KITCHEN = "kitchen", _("Kitchen Staff")
+        WAITER = "waiter", _("Waiter")
+        MANAGER = "manager", _("Manager")
+
     # First and last name do not cover name patterns around the globe
     name = CharField(_("Name of User"), blank=True, max_length=255)
     first_name = None  # type: ignore[assignment]
     last_name = None  # type: ignore[assignment]
     email = EmailField(_("email address"), unique=True)
     username = None  # type: ignore[assignment]
+    role = CharField(
+        _("Role"),
+        max_length=20,
+        choices=Role.choices,
+        default=Role.CUSTOMER,
+    )
+    phone_number = CharField(_("Phone Number"), max_length=30, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
@@ -37,3 +51,19 @@ class User(AbstractUser):
 
         """
         return reverse("users:detail", kwargs={"pk": self.id})
+
+    @property
+    def is_customer(self) -> bool:
+        return self.role == self.Role.CUSTOMER
+
+    @property
+    def is_kitchen(self) -> bool:
+        return self.role == self.Role.KITCHEN
+
+    @property
+    def is_waiter(self) -> bool:
+        return self.role == self.Role.WAITER
+
+    @property
+    def is_manager(self) -> bool:
+        return self.role == self.Role.MANAGER

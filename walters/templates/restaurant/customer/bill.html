@@ -1,0 +1,55 @@
+{% extends "restaurant/base_restaurant.html" %}
+
+{% load i18n %}
+
+{% block restaurant_title %}Bill – Table {{ table.number }}{% endblock restaurant_title %}
+
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+      <div class="card shadow">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">Invoice #{{ invoice.pk }}</h5>
+          <span class="badge bg-light text-dark">Table {{ table.number }}</span>
+        </div>
+        <div class="card-body">
+          <p class="text-muted small">Issued: {{ invoice.issued_at|date:"d M Y, H:i" }}</p>
+
+          {% for order in invoice.orders.all %}
+            <h6 class="fw-bold border-bottom pb-1">Order #{{ order.pk }}</h6>
+            <table class="table table-sm mb-3">
+              <tbody>
+                {% for item in order.items.all %}
+                  <tr>
+                    <td>{{ item.menu_item.name }}</td>
+                    <td class="text-muted text-center">× {{ item.quantity }}</td>
+                    <td class="text-end">€{{ item.unit_price }}</td>
+                    <td class="text-end fw-bold">€{{ item.subtotal }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% endfor %}
+
+          <div class="d-flex justify-content-between align-items-center border-top pt-3">
+            <span class="fs-5 fw-bold">Total</span>
+            <span class="fs-4 fw-bold text-success">€{{ invoice.total_amount }}</span>
+          </div>
+
+          {% if invoice.status == 'unpaid' %}
+            <form method="post" action="{% url 'restaurant:pay_bill' invoice.pk %}" class="mt-4">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-success btn-lg w-100">
+                ✓ Pay Now
+              </button>
+            </form>
+          {% else %}
+            <div class="alert alert-success mt-4 mb-0">
+              ✓ Paid on {{ invoice.paid_at|date:"d M Y, H:i" }}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock content %}

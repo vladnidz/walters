@@ -1,0 +1,27 @@
+{% extends "restaurant/base_restaurant.html" %}
+
+{% load i18n %}
+
+{% block restaurant_title %}Delete {{ item.name }}{% endblock restaurant_title %}
+
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card border-danger shadow">
+        <div class="card-header bg-danger text-white fw-bold">Confirm Deletion</div>
+        <div class="card-body">
+          <p>
+            Are you sure you want to remove <strong>{{ item.name }}</strong> from the menu?
+          </p>
+          <form method="post">
+            {% csrf_token %}
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-danger">Yes, Delete</button>
+              <a href="{% url 'restaurant:manager_menu_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock content %}

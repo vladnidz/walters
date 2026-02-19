@@ -1,0 +1,259 @@
+{% extends "restaurant/base_restaurant.html" %}
+
+{% load i18n crispy_forms_tags %}
+
+{% block restaurant_title %}Menu{% endblock restaurant_title %}
+
+{% block content %}
+  <div class="row">
+    <!-- Sidebar: Order Form -->
+    <div class="col-lg-4 col-xl-3 order-lg-last mb-4">
+      <div class="card shadow-sm sticky-top" style="top: 1rem;">
+        <div class="card-header bg-dark text-white fw-bold">🛒 Your Order</div>
+        <div class="card-body p-0">
+          {% if active_order %}
+            <div class="p-3">
+              <div class="alert alert-info mb-2">
+                You have an active order:
+                <a href="{% url 'restaurant:order_status' active_order.pk %}" class="fw-bold">
+                  #{{ active_order.pk }}
+                </a>
+                <span class="badge bg-warning text-dark ms-1">{{ active_order.get_status_display }}</span>
+              </div>
+              <a href="{% url 'restaurant:order_status' active_order.pk %}" class="btn btn-primary btn-sm w-100">
+                Track Order →
+              </a>
+            </div>
+          {% else %}
+            <form id="order-form" method="post" action="{% url 'restaurant:place_order' %}">
+              {% csrf_token %}
+              <div class="p-3">
+                <label class="form-label fw-bold" for="table_id">Table Number</label>
+                <select name="table_id" id="table_id" class="form-select mb-3" required>
+                  <option value="">— Select table —</option>
+                  {% for t in request.session.available_tables %}
+                    <option value="{{ t.id }}">Table {{ t.number }} ({{ t.capacity }} seats)</option>
+                  {% empty %}
+                    <option value="">No tables loaded</option>
+                  {% endfor %}
+                </select>
+                <label class="form-label fw-bold" for="special_requests">Special Requests</label>
+                <textarea name="special_requests"
+                          id="special_requests"
+                          class="form-control mb-3"
+                          rows="2"
+                          placeholder="Allergies, preferences…"></textarea>
+                <div id="order-items-summary" class="mb-3 small text-muted">
+                  No items selected yet.
+                </div>
+                <button type="submit" class="btn btn-success w-100" id="submit-order" disabled>
+                  Place Order
+                </button>
+              </div>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- AI Recommendations -->
+      <div class="card shadow-sm mt-3 ai-rec-box border-0">
+        <div class="card-body">
+          <h6 class="card-title fw-bold">✨ AI Recommendations</h6>
+          <div id="ai-rec-content">
+            {% if ai_recommendation %}
+              <p class="mb-0 small">{{ ai_recommendation }}</p>
+            {% else %}
+              <p class="mb-0 small text-muted">Loading personalized suggestions…</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main: Menu -->
+    <div class="col-lg-8 col-xl-9">
+      <h2 class="mb-1 fw-bold">Today's Menu</h2>
+      <p class="text-muted mb-4">Click items to add them to your order.</p>
+
+      <!-- Search -->
+      <div class="mb-4">
+        <input type="text"
+               id="menu-search"
+               class="form-control"
+               placeholder="Search by name or description…" />
+      </div>
+
+      {% for category in categories %}
+        {% if category.items.all %}
+          <h4 class="border-bottom pb-1 mb-3">{{ category.name }}</h4>
+          <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 mb-4">
+            {% for item in category.items.all %}
+              {% if item.is_available %}
+                <div class="col menu-item-col"
+                     data-name="{{ item.name|lower }}"
+                     data-desc="{{ item.description|lower }}">
+                  <div class="card h-100 menu-card" id="card-{{ item.pk }}">
+                    {% if item.image %}
+                      <img src="{{ item.image.url }}"
+                           class="card-img-top"
+                           alt="{{ item.name }}"
+                           style="height: 140px; object-fit: cover;" />
+                    {% endif %}
+                    <div class="card-body d-flex flex-column">
+                      <h6 class="card-title mb-1">{{ item.name }}</h6>
+                      <p class="card-text small text-muted flex-grow-1">{{ item.description|truncatechars:80 }}</p>
+                      {% if item.allergens %}
+                        <p class="small text-danger mb-1">⚠ {{ item.allergens }}</p>
+                      {% endif %}
+                      <div class="d-flex justify-content-between align-items-center mt-2">
+                        <span class="fw-bold text-success">€{{ item.current_price }}</span>
+                        {% if not active_order %}
+                          <div class="input-group input-group-sm" style="width: 110px;">
+                            <button class="btn btn-outline-secondary qty-minus" type="button" data-id="{{ item.pk }}">−</button>
+                            <input type="number"
+                                   class="form-control text-center qty-input"
+                                   id="qty-{{ item.pk }}"
+                                   value="0"
+                                   min="0"
+                                   max="20"
+                                   readonly />
+                            <button class="btn btn-outline-success qty-plus" type="button" data-id="{{ item.pk }}" data-name="{{ item.name }}" data-price="{{ item.current_price }}">+</button>
+                          </div>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+{% endblock content %}
+
+{% block inline_javascript %}
+  <script>
+    // ── Table select from available tables (loaded via AJAX or context) ──────
+    // Populate the table selector from server
+    (async () => {
+      try {
+        const resp = await fetch('/restaurant/api/tables/');
+        if (resp.ok) {
+          const tables = await resp.json();
+          const sel = document.getElementById('table_id');
+          if (sel) {
+            tables.forEach(t => {
+              const opt = document.createElement('option');
+              opt.value = t.id;
+              opt.textContent = `Table ${t.number} (${t.capacity} seats)`;
+              sel.appendChild(opt);
+            });
+          }
+        }
+      } catch (e) {}
+    })();
+
+    // ── AI Recommendations polling ────────────────────────────────────────────
+    const aiContent = document.getElementById('ai-rec-content');
+    if (aiContent && !aiContent.querySelector('p:not(.text-muted)')) {
+      const pollAI = async () => {
+        try {
+          const resp = await fetch('{% url "restaurant:ai_recommendations" %}');
+          const data = await resp.json();
+          if (data.recommendation) {
+            aiContent.innerHTML = `<p class="mb-0 small">${data.recommendation}</p>`;
+          } else {
+            setTimeout(pollAI, 4000);
+          }
+        } catch (e) {
+          setTimeout(pollAI, 8000);
+        }
+      };
+      setTimeout(pollAI, 3000);
+    }
+
+    // ── Order item selection ──────────────────────────────────────────────────
+    const orderItems = {};
+
+    function updateOrderSummary() {
+      const summary = document.getElementById('order-items-summary');
+      const submitBtn = document.getElementById('submit-order');
+      const form = document.getElementById('order-form');
+      if (!summary) return;
+
+      // Remove old hidden inputs
+      form.querySelectorAll('input[name="item_ids"], input[name="quantities"]').forEach(el => el.remove());
+
+      const keys = Object.keys(orderItems).filter(k => orderItems[k].qty > 0);
+      if (keys.length === 0) {
+        summary.textContent = 'No items selected yet.';
+        if (submitBtn) submitBtn.disabled = true;
+        return;
+      }
+
+      let html = '<ul class="list-unstyled mb-0">';
+      let total = 0;
+      keys.forEach(id => {
+        const it = orderItems[id];
+        const sub = it.qty * parseFloat(it.price);
+        total += sub;
+        html += `<li>${it.name} × ${it.qty} <span class="float-end">€${sub.toFixed(2)}</span></li>`;
+        // Add hidden inputs
+        const inp1 = document.createElement('input');
+        inp1.type = 'hidden'; inp1.name = 'item_ids'; inp1.value = id;
+        form.appendChild(inp1);
+        const inp2 = document.createElement('input');
+        inp2.type = 'hidden'; inp2.name = 'quantities'; inp2.value = it.qty;
+        form.appendChild(inp2);
+      });
+      html += `</ul><hr class="my-1"><strong>Total: €${total.toFixed(2)}</strong>`;
+      summary.innerHTML = html;
+      if (submitBtn) submitBtn.disabled = false;
+    }
+
+    document.querySelectorAll('.qty-plus').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        const input = document.getElementById(`qty-${id}`);
+        const qty = parseInt(input.value) + 1;
+        input.value = qty;
+        orderItems[id] = { qty, name: btn.dataset.name, price: btn.dataset.price };
+        updateOrderSummary();
+      });
+    });
+
+    document.querySelectorAll('.qty-minus').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        const input = document.getElementById(`qty-${id}`);
+        const qty = Math.max(0, parseInt(input.value) - 1);
+        input.value = qty;
+        if (orderItems[id]) orderItems[id].qty = qty;
+        updateOrderSummary();
+      });
+    });
+
+    // ── Menu search ───────────────────────────────────────────────────────────
+    document.getElementById('menu-search').addEventListener('input', function () {
+      const q = this.value.toLowerCase().trim();
+      document.querySelectorAll('.menu-item-col').forEach(col => {
+        const name = col.dataset.name || '';
+        const desc = col.dataset.desc || '';
+        col.style.display = (!q || name.includes(q) || desc.includes(q)) ? '' : 'none';
+      });
+    });
+
+    // ── Real-time order status polling (if active order exists) ───────────────
+    {% if active_order %}
+      const statusBadge = document.querySelector('.badge');
+      const pollStatus = async () => {
+        try {
+          const resp = await fetch(`{% url "restaurant:order_status" active_order.pk %}`);
+          // We do a simple page refresh approach for status changes
+        } catch (e) {}
+      };
+    {% endif %}
+  </script>
+{% endblock inline_javascript %}

@@ -1,0 +1,88 @@
+{% extends "restaurant/base_restaurant.html" %}
+
+{% load i18n crispy_forms_tags %}
+
+{% block restaurant_title %}Dynamic Pricing{% endblock restaurant_title %}
+
+{% block content %}
+  <h2 class="fw-bold mb-4">💰 Dynamic Pricing Rules</h2>
+
+  <div class="row g-4">
+    <!-- Existing Rules -->
+    <div class="col-lg-7">
+      <div class="card shadow-sm">
+        <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+          Active Rules
+          <form method="post" action="{% url 'restaurant:manager_run_pricing' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-warning">▶ Run Now</button>
+          </form>
+        </div>
+        <div class="card-body p-0">
+          <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Name</th>
+                <th>High Demand</th>
+                <th>Low Demand</th>
+                <th>Active</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for rule in rules %}
+                <tr>
+                  <td>{{ rule.name }}</td>
+                  <td class="small">
+                    ≥ {{ rule.high_demand_threshold }} orders → +{{ rule.high_demand_increase_pct }}%
+                  </td>
+                  <td class="small">
+                    ≤ {{ rule.low_demand_threshold }} orders → -{{ rule.low_demand_decrease_pct }}%
+                  </td>
+                  <td>
+                    {% if rule.is_active %}
+                      <span class="badge bg-success">Yes</span>
+                    {% else %}
+                      <span class="badge bg-secondary">No</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <form method="post"
+                          action="{% url 'restaurant:manager_pricing_delete' rule.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="5" class="text-center text-muted">No pricing rules yet.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="alert alert-info mt-3 small">
+        <strong>How it works:</strong> Each hour, the system recalculates prices for all menu items.
+        Items with today's order count above the high-demand threshold get a price increase.
+        Items below the low-demand threshold get a discount. Only one active rule applies at a time.
+      </div>
+    </div>
+
+    <!-- Add New Rule -->
+    <div class="col-lg-5">
+      <div class="card shadow-sm">
+        <div class="card-header fw-bold">Add New Rule</div>
+        <div class="card-body">
+          <form method="post">
+            {% csrf_token %}
+            {{ form|crispy }}
+            <button type="submit" class="btn btn-primary mt-2">Save Rule</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock content %}
