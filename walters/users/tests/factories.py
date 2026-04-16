@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Sequence as SequenceCollection
 from typing import Any
 
 from factory import Faker
@@ -15,7 +15,7 @@ class UserFactory(DjangoModelFactory[User]):
     name = Faker("name")
 
     @post_generation
-    def password(self, create: bool, extracted: Sequence[Any], **kwargs):  # noqa: FBT001
+    def password(self, create: bool, extracted: SequenceCollection[Any], **kwargs):  # noqa: FBT001
         password = (
             extracted
             if extracted
