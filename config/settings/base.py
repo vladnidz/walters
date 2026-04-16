@@ -46,7 +46,14 @@ LOCALE_PATHS = [str(BASE_DIR / "locale")]
 # DATABASES
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#databases
-DATABASES = {"default": env.db("DATABASE_URL")}
+default_database_url = (
+    f"postgres://{env('POSTGRES_USER', default='debug')}:"
+    f"{env('POSTGRES_PASSWORD', default='debug')}@"
+    f"{env('POSTGRES_HOST', default='postgres')}:"
+    f"{env('POSTGRES_PORT', default='5432')}/"
+    f"{env('POSTGRES_DB', default='walters')}"
+)
+DATABASES = {"default": env.db("DATABASE_URL", default=default_database_url)}
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
 # https://docs.djangoproject.com/en/stable/ref/settings/#std:setting-DEFAULT_AUTO_FIELD
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
