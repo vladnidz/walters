@@ -1,37 +1,38 @@
 from rest_framework.permissions import BasePermission
 
+from walters.users.models import UserRole
 
-class IsManager(BasePermission):
+
+class HasRole(BasePermission):
+    allowed_roles: tuple[str, ...] = ()
+
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == "manager"
-
-
-class IsKitchenStaff(BasePermission):
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == "kitchen_staff"
-
-
-class IsWaiter(BasePermission):
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == "waiter"
-
-
-class IsCustomer(BasePermission):
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == "customer"
-
-
-class IsWaiterOrManager(BasePermission):
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role in (
-            "waiter",
-            "manager",
+        return bool(
+            request.user
+            and request.user.is_authenticated
+            and request.user.role in self.allowed_roles
         )
 
 
-class IsKitchenStaffOrWaiter(BasePermission):
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role in (
-            "kitchen_staff",
-            "waiter",
-        )
+class IsManager(HasRole):
+    allowed_roles = (UserRole.MANAGER,)
+
+
+class IsKitchenStaff(HasRole):
+    allowed_roles = (UserRole.KITCHEN_STAFF,)
+
+
+class IsWaiter(HasRole):
+    allowed_roles = (UserRole.WAITER,)
+
+
+class IsCustomer(HasRole):
+    allowed_roles = (UserRole.CUSTOMER,)
+
+
+class IsWaiterOrManager(HasRole):
+    allowed_roles = (UserRole.WAITER, UserRole.MANAGER)
+
+
+class IsKitchenStaffOrWaiter(HasRole):
+    allowed_roles = (UserRole.KITCHEN_STAFF, UserRole.WAITER)

@@ -30,7 +30,10 @@ class TestUserAdmin:
         response = admin_client.post(
             url,
             data={
+                "username": "new-admin",
                 "email": "new-admin@example.com",
+                "phone": "+37100000000",
+                "role": "manager",
                 "password1": "My_R@ndom-P@ssw0rd",
                 "password2": "My_R@ndom-P@ssw0rd",
             },

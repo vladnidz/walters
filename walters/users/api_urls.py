@@ -1,11 +1,15 @@
-from django.urls import path  # noqa: F401
+from django.urls import path
+
+from walters.users.api_views import LoginView
+from walters.users.api_views import LogoutView
+from walters.users.api_views import MeView
+from walters.users.api_views import RegisterView
 
 app_name = "api-auth"
 
-# Auth API endpoints (implemented by Participant 1):
-#   POST /api/auth/register/
-#   POST /api/auth/login/
-#   POST /api/auth/logout/
-#   GET  /api/auth/me/
-
-urlpatterns = []
+urlpatterns = [
+    path("register/", RegisterView.as_view()),
+    path("login/", LoginView.as_view()),
+    path("logout/", LogoutView.as_view()),
+    path("me/", MeView.as_view()),
+]

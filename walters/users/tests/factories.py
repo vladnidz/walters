@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from factory import Faker
+from factory import Sequence
 from factory import post_generation
 from factory.django import DjangoModelFactory
 
@@ -9,6 +10,7 @@ from walters.users.models import User
 
 
 class UserFactory(DjangoModelFactory[User]):
+    username = Sequence(lambda n: f"user{n}")
     email = Faker("email")
     name = Faker("name")
 
