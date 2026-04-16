@@ -18,6 +18,9 @@ urlpatterns = [
     # User management
     path("users/", include("walters.users.urls", namespace="users")),
     path("accounts/", include("allauth.urls")),
+    # Application APIs
+    path("api/menu/", include("walters.menu.urls")),
+    path("api/", include("walters.orders.urls")),
     # Your stuff: custom urls includes go here
     # ...
     # Media files
