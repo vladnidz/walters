@@ -2,6 +2,7 @@ volumes:
   walters_local_postgres_data: {}
   walters_local_postgres_data_backups: {}
   walters_local_redis_data: {}
+  walters_local_ollama_data: {}
 
 services:
   django: &django
@@ -77,3 +78,25 @@ services:
     ports:
       - '5555:5555'
     command: /start-flower
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: walters_local_ollama
+    volumes:
+      - walters_local_ollama_data:/root/.ollama
+    ports:
+      - '11434:11434'
+
+  frontend:
+    build:
+      context: ./walters/frontend
+      dockerfile: Dockerfile
+    image: walters_local_frontend
+    container_name: walters_local_frontend
+    depends_on:
+      - django
+    ports:
+      - '3001:80'
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000
+      - REACT_APP_WS_URL=ws://localhost:8000
