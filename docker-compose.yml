@@ -89,8 +89,8 @@ services:
 
   frontend:
     build:
-      context: ./walters/frontend
-      dockerfile: Dockerfile
+      context: ./frontend
+      dockerfile: Dockerfile.production
     image: walters_local_frontend
     container_name: walters_local_frontend
     depends_on:
