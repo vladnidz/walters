@@ -200,7 +200,7 @@ export default function CustomerMenu() {
           MY ORDER{cartCount > 0 ? ` (${cartCount})` : ''}
         </button>
         <button style={styles.navBtn(false)} onClick={() => navigate('/track')}>TRACK</button>
-        <button style={styles.navBtn(false)} onClick={() => navigate('/bill')}>BILL</button>
+        <button style={styles.navBtn(false)} onClick={() => navigate('/track')}>BILL</button>
       </div>
     </div>
   );

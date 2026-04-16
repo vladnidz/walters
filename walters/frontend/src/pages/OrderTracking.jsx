@@ -95,7 +95,7 @@ export default function OrderTracking() {
   }, [orderId, fetchOrder]);
 
   const handleWsMessage = useCallback((data) => {
-    if (data.type === 'order_status_update') {
+    if (data.type === 'order_status_update' && data.order_id === orderId) {
       setOrder((prev) => prev ? { ...prev, status: data.status, updated_at: data.updated_at } : prev);
       if (data.status === 'delivered' && orderId) {
         getInvoice(orderId).then((res) => setInvoice(res.data)).catch(() => {});
