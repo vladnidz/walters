@@ -1,5 +1,9 @@
-from django.urls import path  # noqa: F401
+from django.urls import path
 
-app_name = "billing"
+from walters.billing.views import InvoiceDetailView
+from walters.billing.views import InvoicePayView
 
-urlpatterns = []
+urlpatterns = [
+    path("invoice/<int:order_id>/", InvoiceDetailView.as_view()),
+    path("invoice/<int:order_id>/pay/", InvoicePayView.as_view()),
+]
