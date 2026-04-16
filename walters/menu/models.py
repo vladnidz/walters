@@ -55,6 +55,7 @@ class PricingHistory(models.Model):
 
     class Meta:
         ordering = ["-applied_at"]
+        indexes = [models.Index(fields=["applied_at"])]
 
     def __str__(self):
         return f"{self.item.name} -> {self.price}"

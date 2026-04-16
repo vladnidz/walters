@@ -1,6 +1,5 @@
 from http import HTTPStatus
 
-from rest_framework import permissions
 from rest_framework import status
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -18,37 +17,11 @@ from walters.orders.serializers import TableSerializer
 from walters.orders.services import create_invoice_if_needed
 from walters.orders.services import mark_table_awaiting_if_fully_delivered
 from walters.orders.services import ws_send
-
-
-class IsRole(permissions.BasePermission):
-    roles: tuple[str, ...] = ()
-
-    def has_permission(self, request, view):
-        return bool(
-            request.user
-            and request.user.is_authenticated
-            and request.user.role in self.roles
-        )
-
-
-class IsCustomer(IsRole):
-    roles = ("customer",)
-
-
-class IsKitchen(IsRole):
-    roles = ("kitchen_staff",)
-
-
-class IsWaiter(IsRole):
-    roles = ("waiter",)
-
-
-class IsWaiterOrManager(IsRole):
-    roles = ("waiter", "manager")
-
-
-class IsKitchenOrWaiter(IsRole):
-    roles = ("kitchen_staff", "waiter")
+from walters.users.permissions import IsCustomer
+from walters.users.permissions import IsKitchenStaff
+from walters.users.permissions import IsKitchenStaffOrWaiter
+from walters.users.permissions import IsWaiter
+from walters.users.permissions import IsWaiterOrManager
 
 
 class OrderViewSet(viewsets.GenericViewSet):
@@ -61,12 +34,12 @@ class OrderViewSet(viewsets.GenericViewSet):
         if self.action == "create":
             return [IsCustomer()]
         if self.action == "kitchen":
-            return [IsKitchen()]
+            return [IsKitchenStaff()]
         if self.action == "waiter":
             return [IsWaiter()]
         if self.action == "update_status":
-            return [IsKitchenOrWaiter()]
-        return [permissions.IsAuthenticated()]
+            return [IsKitchenStaffOrWaiter()]
+        return super().get_permissions()
 
     def get_serializer_class(self):
         if self.action == "create":

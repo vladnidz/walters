@@ -9,7 +9,7 @@ class PaymentStatus(models.TextChoices):
 class Invoice(models.Model):
     order = models.OneToOneField(
         "orders.Order",
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="invoice",
     )
     table = models.ForeignKey(
@@ -28,3 +28,6 @@ class Invoice(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Invoice #{self.id} for order {self.order_id}"

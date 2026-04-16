@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 
 import httpx
 from django.conf import settings
@@ -8,6 +9,8 @@ from django.db.models import Count
 
 from walters.menu.models import MenuItem
 from walters.orders.models import OrderItem
+
+logger = logging.getLogger(__name__)
 
 
 def _fallback_recommendations(menu_items, limit: int = 3):
@@ -66,5 +69,6 @@ def get_recommendations(user, menu_items):
                     }
                 )
         return result[:3] if result else _fallback_recommendations(menu_items)
-    except Exception:
+    except (httpx.HTTPError, json.JSONDecodeError, ValueError):
+        logger.exception("ollama recommendations failed, using fallback")
         return _fallback_recommendations(menu_items)

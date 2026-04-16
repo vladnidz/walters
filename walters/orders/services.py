@@ -1,6 +1,8 @@
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 
+from walters.billing.models import Invoice
+from walters.billing.models import PaymentStatus
 from walters.orders.models import OrderStatus
 from walters.orders.models import TableStatus
 
@@ -20,12 +22,6 @@ def ws_send(group_name: str, event_type: str, payload: dict):
 
 
 def create_invoice_if_needed(order):
-    try:
-        from walters.billing.models import Invoice
-        from walters.billing.models import PaymentStatus
-    except Exception:
-        return None
-
     if order.status != OrderStatus.DELIVERED:
         return None
 

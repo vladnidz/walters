@@ -1,7 +1,6 @@
 from decimal import Decimal
 
 from django.utils import timezone
-from rest_framework import permissions
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -10,6 +9,9 @@ from walters.billing.models import Invoice
 from walters.billing.models import PaymentStatus
 from walters.billing.serializers import InvoiceSerializer
 from walters.orders.models import Order
+from walters.users.permissions import IsCustomerOrManager
+from walters.users.permissions import IsCustomer
+from walters.users.permissions import IsManager
 
 
 def ensure_invoice_for_order(order: Order):
@@ -30,7 +32,7 @@ def ensure_invoice_for_order(order: Order):
 
 
 class InvoiceDetailView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsCustomerOrManager]
 
     def get(self, request, order_id):
         order = (
@@ -61,15 +63,9 @@ class InvoiceDetailView(APIView):
 
 
 class InvoicePayView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsCustomer]
 
     def post(self, request, order_id):
-        if request.user.role != "customer":
-            return Response(
-                {"detail": "Only customers can pay invoices"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
         order = (
             Order.objects.select_related("table", "customer")
             .prefetch_related("items__menu_item")
@@ -108,15 +104,9 @@ class InvoicePayView(APIView):
 
 
 class ManagerInvoiceListView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsManager]
 
     def get(self, request):
-        if request.user.role != "manager":
-            return Response(
-                {"detail": "Only managers can view invoices"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
         queryset = Invoice.objects.select_related("order", "table")
         date_from = request.query_params.get("date_from")
         date_to = request.query_params.get("date_to")

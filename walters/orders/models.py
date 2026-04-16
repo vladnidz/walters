@@ -35,16 +35,19 @@ class Table(models.Model):
 
     class Meta:
         ordering = ["table_number"]
+        indexes = [models.Index(fields=["status"])]
 
     def __str__(self):
         return f"Table {self.table_number}"
 
 
 class Order(models.Model):
-    table = models.ForeignKey(Table, on_delete=models.CASCADE, related_name="orders")
+    table = models.ForeignKey(Table, on_delete=models.PROTECT, related_name="orders")
     customer = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="orders",
     )
     status = models.CharField(
@@ -58,6 +61,10 @@ class Order(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status"]),
+            models.Index(fields=["customer"]),
+        ]
 
     def __str__(self):
         return f"Order {self.id} for Table {self.table.table_number}"
@@ -70,6 +77,9 @@ class OrderItem(models.Model):
     )
     quantity = models.PositiveIntegerField()
     price_at_order = models.DecimalField(max_digits=10, decimal_places=2)
+
+    class Meta:
+        indexes = [models.Index(fields=["order"])]
 
     def __str__(self):
         return f"{self.quantity}x {self.menu_item.name}"
