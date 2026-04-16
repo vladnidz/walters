@@ -13,6 +13,14 @@ Moved to [settings](https://cookiecutter-django.readthedocs.io/en/latest/1-getti
 
 ## Basic Commands
 
+### Smart Restaurant local flow
+
+- Start stack: `make up`
+- Apply migrations: `make migrate`
+- Create superuser: `make superuser`
+- Frontend URL: `http://localhost:3000`
+- Backend API URL: `http://localhost:8000/api/`
+
 ### Setting Up Your Users
 
 - To create a **normal user account**, just go to Sign Up and fill out the form. Once you submit it, you'll see a "Verify Your E-mail Address" page. Go to your console to see a simulated email verification message. Copy the link into your browser. Now the user's email should be verified and ready to go.
