@@ -1,140 +1,236 @@
-from rest_framework import viewsets, permissions, status
+from http import HTTPStatus
+
+from rest_framework import permissions
+from rest_framework import status
+from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from .models import Order, Table, OrderItem
-from .serializers import OrderSerializer, TableSerializer
+
+from walters.orders.models import Order
+from walters.orders.models import OrderStatus
+from walters.orders.models import Table
+from walters.orders.models import TableStatus
+from walters.orders.serializers import OrderCreateSerializer
+from walters.orders.serializers import OrderSerializer
+from walters.orders.serializers import OrderStatusSerializer
+from walters.orders.serializers import TableAssignSerializer
+from walters.orders.serializers import TableSerializer
+from walters.orders.services import create_invoice_if_needed
+from walters.orders.services import mark_table_awaiting_if_fully_delivered
+from walters.orders.services import ws_send
+
 
 class IsRole(permissions.BasePermission):
-    def __init__(self, roles):
-        self.roles = roles
-
-    def __call__(self):
-        return self
+    roles: tuple[str, ...] = ()
 
     def has_permission(self, request, view):
-        return request.user and request.user.is_authenticated and request.user.role in self.roles
+        return bool(
+            request.user
+            and request.user.is_authenticated
+            and request.user.role in self.roles
+        )
 
-class OrderViewSet(viewsets.ModelViewSet):
-    queryset = Order.objects.all().prefetch_related('items')
+
+class IsCustomer(IsRole):
+    roles = ("customer",)
+
+
+class IsKitchen(IsRole):
+    roles = ("kitchen_staff",)
+
+
+class IsWaiter(IsRole):
+    roles = ("waiter",)
+
+
+class IsWaiterOrManager(IsRole):
+    roles = ("waiter", "manager")
+
+
+class IsKitchenOrWaiter(IsRole):
+    roles = ("kitchen_staff", "waiter")
+
+
+class OrderViewSet(viewsets.GenericViewSet):
+    queryset = Order.objects.select_related("table", "customer").prefetch_related(
+        "items__menu_item"
+    )
     serializer_class = OrderSerializer
-    
+
     def get_permissions(self):
-        if self.action in ['create']:
-            return [IsRole(['customer'])()]
-        elif self.action in ['kitchen']:
-            return [IsRole(['kitchen_staff'])()]
-        elif self.action in ['waiter']:
-            return [IsRole(['waiter'])()]
-        elif self.action in ['update_status']:
-            return [IsRole(['kitchen_staff', 'waiter'])()]
+        if self.action == "create":
+            return [IsCustomer()]
+        if self.action == "kitchen":
+            return [IsKitchen()]
+        if self.action == "waiter":
+            return [IsWaiter()]
+        if self.action == "update_status":
+            return [IsKitchenOrWaiter()]
         return [permissions.IsAuthenticated()]
 
-    def create(self, request, *args, **kwargs):
-        table_id = request.data.get('table_id')
-        items = request.data.get('items', [])
-        special_requests = request.data.get('special_requests', '')
-        
-        try:
-            table = Table.objects.get(id=table_id)
-        except Table.DoesNotExist:
-            return Response({"detail": "Table not found"}, status=status.HTTP_400_BAD_REQUEST)
-            
-        if table.assigned_customer != request.user:
-            return Response({"detail": "Table not assigned to you"}, status=status.HTTP_400_BAD_REQUEST)
-            
-        if Order.objects.filter(customer=request.user, status__in=['pending', 'preparing', 'ready']).exists():
-            return Response({"detail": "You already have an active order"}, status=status.HTTP_409_CONFLICT)
-            
-        for item in items:
-            from walters.menu.models import MenuItem
-            mi = MenuItem.objects.get(id=item['menu_item_id'])
-            if not mi.available:
-                return Response({"detail": f"Item {mi.name} not available"}, status=status.HTTP_400_BAD_REQUEST)
-                
-        serializer = self.get_serializer(data={**request.data, "table": table.id})
-        serializer.context['items_data'] = [{'menu_item': MenuItem.objects.get(id=i['menu_item_id']), 'quantity': i['quantity']} for i in items]
-        serializer.is_valid(raise_exception=True)
-        self.perform_create(serializer)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    def get_serializer_class(self):
+        if self.action == "create":
+            return OrderCreateSerializer
+        if self.action == "update_status":
+            return OrderStatusSerializer
+        return OrderSerializer
 
-    def perform_create(self, serializer):
-        serializer.save(customer=self.request.user)
+    def create(self, request):
+        serializer = self.get_serializer(
+            data=request.data, context={"request": request}
+        )
+        if not serializer.is_valid():
+            detail = serializer.errors.get("detail")
+            if detail and detail[0] == "You already have an active order":
+                return Response({"detail": detail[0]}, status=HTTPStatus.CONFLICT)
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def retrieve(self, request, *args, **kwargs):
-        instance = self.get_object()
-        if instance.customer != request.user and request.user.role == 'customer':
-            return Response({"detail": "Not your order"}, status=status.HTTP_403_FORBIDDEN)
-        return super().retrieve(request, *args, **kwargs)
+        order = serializer.save()
+        order_data = OrderSerializer(order).data
 
-    @action(detail=True, methods=['patch'], url_path='status')
+        ws_send(
+            "kitchen",
+            "new_order",
+            {
+                "order_id": order.id,
+                "table_number": order.table.table_number,
+                "items": order_data["items"],
+                "created_at": order.created_at.isoformat(),
+            },
+        )
+        ws_send(
+            f"order_{order.id}",
+            "order_status_update",
+            {
+                "order_id": order.id,
+                "status": order.status,
+                "updated_at": order.updated_at.isoformat(),
+            },
+        )
+        ws_send(
+            "kitchen",
+            "order_status_update",
+            {
+                "order_id": order.id,
+                "status": order.status,
+                "updated_at": order.updated_at.isoformat(),
+            },
+        )
+        ws_send(
+            "waiter",
+            "order_status_update",
+            {
+                "order_id": order.id,
+                "status": order.status,
+                "updated_at": order.updated_at.isoformat(),
+            },
+        )
+
+        return Response(order_data, status=status.HTTP_201_CREATED)
+
+    def retrieve(self, request, pk=None):
+        order = self.get_object()
+        if request.user.role == "customer" and order.customer_id != request.user.id:
+            return Response(
+                {"detail": "Not your order"}, status=status.HTTP_403_FORBIDDEN
+            )
+        return Response(OrderSerializer(order).data)
+
+    @action(detail=True, methods=["patch"], url_path="status")
     def update_status(self, request, pk=None):
         order = self.get_object()
-        new_status = request.data.get('status')
-        if not new_status in ['preparing', 'ready', 'delivered']:
-            return Response({"detail": "Invalid status transition"}, status=status.HTTP_400_BAD_REQUEST)
-            
-        allowed = False
-        user_role = request.user.role
-        
-        if order.status == 'pending' and new_status == 'preparing' and user_role == 'kitchen_staff':
-            allowed = True
-        elif order.status == 'preparing' and new_status == 'ready' and user_role == 'kitchen_staff':
-            allowed = True
-        elif order.status == 'ready' and new_status == 'delivered' and user_role == 'waiter':
-            allowed = True
-            
-        if not allowed:
-            return Response({"detail": "Not authorized for this transition"}, status=status.HTTP_403_FORBIDDEN)
-            
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        new_status = serializer.validated_data["status"]
+
+        transition_matrix = {
+            OrderStatus.PENDING: (OrderStatus.PREPARING, "kitchen_staff"),
+            OrderStatus.PREPARING: (OrderStatus.READY, "kitchen_staff"),
+            OrderStatus.READY: (OrderStatus.DELIVERED, "waiter"),
+        }
+        transition = transition_matrix.get(order.status)
+        if transition is None or transition[0] != new_status:
+            return Response(
+                {"detail": "Invalid status transition"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if request.user.role != transition[1]:
+            return Response(
+                {"detail": "Not authorized for this transition"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         order.status = new_status
-        order.save()
-        
-        # notify websockets here asynchronously
-        from channels.layers import get_channel_layer
-        from asgiref.sync import async_to_sync
-        layer = get_channel_layer()
-        async_to_sync(layer.group_send)(f"order_{order.id}", {
-            "type": "order.update",
-            "order_id": order.id,
-            "status": order.status,
-            "updated_at": str(order.updated_at)
-        })
-        
-        return Response({"id": order.id, "status": order.status, "updated_at": order.updated_at})
+        order.save(update_fields=["status", "updated_at"])
 
-    @action(detail=False, methods=['get'])
+        ws_send(
+            f"order_{order.id}",
+            "order_status_update",
+            {
+                "order_id": order.id,
+                "status": order.status,
+                "updated_at": order.updated_at.isoformat(),
+            },
+        )
+
+        if new_status == OrderStatus.READY:
+            ws_send(
+                "waiter",
+                "order_ready",
+                {
+                    "order_id": order.id,
+                    "table_number": order.table.table_number,
+                },
+            )
+        if new_status == OrderStatus.DELIVERED:
+            mark_table_awaiting_if_fully_delivered(order)
+            create_invoice_if_needed(order)
+
+        return Response(
+            {
+                "id": order.id,
+                "status": order.status,
+                "updated_at": order.updated_at,
+            }
+        )
+
+    @action(detail=False, methods=["get"], url_path="kitchen")
     def kitchen(self, request):
-        orders = Order.objects.filter(status__in=['pending', 'preparing']).order_by('created_at')
-        return Response(self.get_serializer(orders, many=True).data)
+        orders = self.queryset.filter(
+            status__in=[OrderStatus.PENDING, OrderStatus.PREPARING]
+        ).order_by("created_at")
+        return Response(OrderSerializer(orders, many=True).data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"], url_path="waiter")
     def waiter(self, request):
-        orders = Order.objects.filter(status='ready')
-        return Response(self.get_serializer(orders, many=True).data)
+        orders = self.queryset.filter(status=OrderStatus.READY)
+        return Response(OrderSerializer(orders, many=True).data)
 
 
-class TableViewSet(viewsets.ModelViewSet):
+class TableViewSet(viewsets.GenericViewSet):
     queryset = Table.objects.all()
     serializer_class = TableSerializer
 
     def get_permissions(self):
-        return [IsRole(['waiter', 'manager'])()]
+        if self.action == "assign":
+            return [IsWaiter()]
+        return [IsWaiterOrManager()]
 
-    @action(detail=True, methods=['post'], url_path='assign')
+    def list(self, request):
+        return Response(TableSerializer(self.queryset.all(), many=True).data)
+
+    @action(detail=True, methods=["post"], url_path="assign")
     def assign(self, request, pk=None):
         table = self.get_object()
-        if table.status != 'free':
-            return Response({"detail": "Table is not free"}, status=status.HTTP_400_BAD_REQUEST)
-        
-        customer_id = request.data.get('customer_id')
-        from django.contrib.auth import get_user_model
-        User = get_user_model()
-        try:
-            customer = User.objects.get(id=customer_id)
-        except User.DoesNotExist:
-            return Response({"detail": "Customer not found"}, status=status.HTTP_400_BAD_REQUEST)
-            
-        table.assigned_customer = customer
-        table.status = 'occupied'
-        table.save()
-        return Response(self.get_serializer(table).data)
+        if table.status != TableStatus.FREE:
+            return Response(
+                {"detail": "Table is not free"}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        serializer = TableAssignSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        table.assigned_customer_id = serializer.validated_data["customer_id"]
+        table.status = TableStatus.OCCUPIED
+        table.save(update_fields=["assigned_customer", "status", "updated_at"])
+        return Response(TableSerializer(table).data)
