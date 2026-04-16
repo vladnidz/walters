@@ -26,11 +26,12 @@ export function AuthProvider({ children }) {
 
   const login = async (username, password) => {
     const res = await apiLogin({ username, password });
-    const { token, user: userData } = res.data;
+    const { token, user: userData, redirect_url: redirectUrl } = res.data;
     localStorage.setItem('token', token);
     axios.defaults.headers.common['Authorization'] = `Token ${token}`;
-    setUser(userData);
-    return userData;
+    const mergedUser = redirectUrl ? { ...userData, redirect_url: redirectUrl } : userData;
+    setUser(mergedUser);
+    return mergedUser;
   };
 
   const logout = async () => {

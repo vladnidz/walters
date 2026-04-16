@@ -12,8 +12,13 @@ export function useWebSocket(path, onMessage) {
   }, [onMessage]);
 
   const connect = useCallback(() => {
+    if (!path) {
+      return;
+    }
     const token = localStorage.getItem('token');
-    const url = `${WS_BASE}${path}${token ? `?token=${token}` : ''}`;
+    const base = WS_BASE.endsWith('/') ? WS_BASE.slice(0, -1) : WS_BASE;
+    const route = path.startsWith('/') ? path : `/${path}`;
+    const url = `${base}${route}${token ? `?token=${token}` : ''}`;
     const ws = new WebSocket(url);
     wsRef.current = ws;
 
@@ -38,6 +43,9 @@ export function useWebSocket(path, onMessage) {
   }, [path]);
 
   useEffect(() => {
+    if (!path) {
+      return undefined;
+    }
     connect();
     return () => {
       clearTimeout(reconnectTimer.current);
@@ -46,7 +54,7 @@ export function useWebSocket(path, onMessage) {
         wsRef.current.close();
       }
     };
-  }, [connect]);
+  }, [connect, path]);
 
   const send = useCallback((data) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {

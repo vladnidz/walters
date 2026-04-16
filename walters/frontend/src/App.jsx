@@ -45,6 +45,14 @@ export default function App() {
             }
           />
           <Route
+            path="/bill"
+            element={
+              <ProtectedRoute roles={['customer']}>
+                <OrderTracking />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/kitchen"
             element={
               <ProtectedRoute roles={['kitchen_staff']}>

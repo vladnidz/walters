@@ -78,7 +78,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const user = await login(username, password);
-      navigate(ROLE_REDIRECTS[user.role] || '/menu');
+      navigate(user.redirect_url || ROLE_REDIRECTS[user.role] || '/menu');
     } catch (err) {
       const msg = err.response?.data?.detail || 'Invalid credentials';
       setError(msg);
