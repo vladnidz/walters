@@ -18,11 +18,12 @@ urlpatterns = [
     # User management
     path("users/", include("walters.users.urls", namespace="users")),
     path("accounts/", include("allauth.urls")),
-    # Application APIs
+    # Smart Restaurant API
+    path("api/auth/", include("walters.users.api_urls", namespace="api-auth")),
     path("api/menu/", include("walters.menu.urls")),
     path("api/", include("walters.orders.urls")),
-    # Your stuff: custom urls includes go here
-    # ...
+    path("api/billing/", include("walters.billing.urls")),
+    path("api/manager/", include("walters.manager.urls")),
     # Media files
     *static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT),
 ]
