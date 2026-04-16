@@ -1,84 +1,35 @@
 import json
+
 from channels.generic.websocket import AsyncWebsocketConsumer
 
-class OrderConsumer(AsyncWebsocketConsumer):
-    async def connect(self):
-        self.order_id = self.scope['url_route']['kwargs']['order_id']
-        self.group_name = f'order_{self.order_id}'
 
-        await self.channel_layer.group_add(
-            self.group_name,
-            self.channel_name
-        )
+class BaseConsumer(AsyncWebsocketConsumer):
+    group_name = ""
+
+    async def connect(self):
+        await self.channel_layer.group_add(self.group_name, self.channel_name)
         await self.accept()
 
     async def disconnect(self, close_code):
-        await self.channel_layer.group_discard(
-            self.group_name,
-            self.channel_name
-        )
+        await self.channel_layer.group_discard(self.group_name, self.channel_name)
 
-    # Receive message from room group
-    async def order_update(self, event):
-        await self.send(text_data=json.dumps({
-            'type': 'order_status_update',
-            'order_id': event['order_id'],
-            'status': event['status'],
-            'updated_at': event['updated_at']
-        }))
+    async def dispatch_event(self, event):
+        payload = {
+            "type": event["event_type"],
+            **event["payload"],
+        }
+        await self.send(text_data=json.dumps(payload))
 
 
-class KitchenConsumer(AsyncWebsocketConsumer):
+class OrderConsumer(BaseConsumer):
     async def connect(self):
-        self.group_name = 'kitchen'
-
-        await self.channel_layer.group_add(
-            self.group_name,
-            self.channel_name
-        )
-        await self.accept()
-
-    async def disconnect(self, close_code):
-        await self.channel_layer.group_discard(
-            self.group_name,
-            self.channel_name
-        )
-
-    async def new_order(self, event):
-        await self.send(text_data=json.dumps({
-            'type': 'new_order',
-            'order_id': event['order_id'],
-            'table_number': event['table_number'],
-            'items': event['items'],
-            'created_at': event['created_at']
-        }))
-
-    async def order_cancelled(self, event):
-        await self.send(text_data=json.dumps({
-            'type': 'order_cancelled',
-            'order_id': event['order_id']
-        }))
+        self.group_name = f"order_{self.scope['url_route']['kwargs']['order_id']}"
+        await super().connect()
 
 
-class WaiterConsumer(AsyncWebsocketConsumer):
-    async def connect(self):
-        self.group_name = 'waiter'
+class KitchenConsumer(BaseConsumer):
+    group_name = "kitchen"
 
-        await self.channel_layer.group_add(
-            self.group_name,
-            self.channel_name
-        )
-        await self.accept()
 
-    async def disconnect(self, close_code):
-        await self.channel_layer.group_discard(
-            self.group_name,
-            self.channel_name
-        )
-
-    async def order_ready(self, event):
-        await self.send(text_data=json.dumps({
-            'type': 'order_ready',
-            'order_id': event['order_id'],
-            'table_number': event['table_number']
-        }))
+class WaiterConsumer(BaseConsumer):
+    group_name = "waiter"
