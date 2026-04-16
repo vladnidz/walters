@@ -1,47 +1,46 @@
-
 from typing import ClassVar
 
 from django.contrib.auth.models import AbstractUser
-from django.db.models import CharField
-from django.db.models import EmailField
+from django.db import models
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from .managers import UserManager
 
 
-class User(AbstractUser):
-    """
-    Default custom user model for Walter's.
-    If adding fields that need to be filled at user signup,
-    check forms.SignupForm and forms.SocialSignupForms accordingly.
-    """
+class UserRole(models.TextChoices):
+    CUSTOMER = "customer", "Customer"
+    KITCHEN_STAFF = "kitchen_staff", "Kitchen Staff"
+    WAITER = "waiter", "Waiter"
+    MANAGER = "manager", "Manager"
 
-    # First and last name do not cover name patterns around the globe
-    name = CharField(_("Name of User"), blank=True, max_length=255)
+
+class User(AbstractUser):
+    name = models.CharField(_("Name of User"), blank=True, max_length=255)
     first_name = None  # type: ignore[assignment]
     last_name = None  # type: ignore[assignment]
-    email = EmailField(_("email address"), unique=True)
-    username = CharField(_("username"), max_length=150, unique=True, null=True, blank=True)
-    phone = CharField(max_length=20, blank=True, null=True)
-    ROLE_CHOICES = [
-        ("customer", "customer"),
-        ("kitchen_staff", "kitchen_staff"),
-        ("waiter", "waiter"),
-        ("manager", "manager"),
-    ]
-    role = CharField(max_length=20, choices=ROLE_CHOICES, default="customer")
+    email = models.EmailField(_("email address"), unique=True)
+    phone = models.CharField(max_length=20, blank=True)
+    role = models.CharField(
+        max_length=20,
+        choices=UserRole.choices,
+        default=UserRole.CUSTOMER,
+    )
 
-    USERNAME_FIELD = "email"
-    REQUIRED_FIELDS = []
+    USERNAME_FIELD = "username"
+    REQUIRED_FIELDS = ["email"]
 
     objects: ClassVar[UserManager] = UserManager()
 
     def get_absolute_url(self) -> str:
-        """Get URL for user's detail view.
-
-        Returns:
-            str: URL for user detail.
-
-        """
         return reverse("users:detail", kwargs={"pk": self.id})
+
+    @property
+    def redirect_url(self) -> str:
+        role_to_url = {
+            UserRole.CUSTOMER: "/menu",
+            UserRole.KITCHEN_STAFF: "/kitchen",
+            UserRole.WAITER: "/waiter",
+            UserRole.MANAGER: "/manager",
+        }
+        return role_to_url[self.role]

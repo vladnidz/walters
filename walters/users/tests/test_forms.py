@@ -23,9 +23,12 @@ class TestUserAdminCreationForm:
         # hence cannot be created.
         form = UserAdminCreationForm(
             {
+                "username": "existing-user",
                 "email": user.email,
-                "password1": user.password,
-                "password2": user.password,
+                "phone": "+37100000000",
+                "role": "customer",
+                "password1": "My_R@ndom-P@ssw0rd",
+                "password2": "My_R@ndom-P@ssw0rd",
             },
         )
 

@@ -20,6 +20,7 @@ urlpatterns = [
     path("accounts/", include("allauth.urls")),
     # Smart Restaurant API
     path("api/auth/", include("walters.users.api_urls", namespace="api-auth")),
+    path("api/manager/staff/", include("walters.users.staff_urls")),
     path("api/menu/", include("walters.menu.urls")),
     path("api/", include("walters.orders.urls")),
     path("api/billing/", include("walters.billing.urls")),
