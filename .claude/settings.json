@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv lock *)",
+      "Bash(where uv *)",
+      "Bash(where.exe uv *)",
+      "Bash(pip show *)",
+      "Bash(pip install *)",
+      "Bash(docker --version)",
+      "Bash(docker compose *)"
+    ]
+  }
+}

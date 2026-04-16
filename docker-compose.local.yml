@@ -49,6 +49,34 @@ services:
     volumes:
       - walters_local_redis_data:/data
 
+  ollama:
+    image: ollama/ollama:latest
+    container_name: walters_local_ollama
+    volumes:
+      - walters_local_ollama_data:/root/.ollama
+    ports:
+      - '11434:11434'
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: walters_local_frontend
+    container_name: walters_local_frontend
+    depends_on:
+      - django
+    volumes:
+      - ./frontend:/app:z
+      - /app/node_modules
+    ports:
+      - '3000:3000'
+    env_file:
+      - ./frontend/.env
+    environment:
+      - NODE_ENV=development
+      - WATCHPACK_POLLING=true
+      - CHOKIDAR_USEPOLLING=true
+
   celeryworker:
     <<: *django
     image: walters_local_celeryworker
