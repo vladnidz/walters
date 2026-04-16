@@ -1,6 +1,8 @@
-from django.urls import path
-from .views import RecommendationsView
+from rest_framework.routers import DefaultRouter
 
-urlpatterns = [
-    path('recommendations/', RecommendationsView.as_view(), name='recommendations'),
-]
+from walters.menu.views import MenuItemViewSet
+
+router = DefaultRouter()
+router.register("", MenuItemViewSet, basename="menu")
+
+urlpatterns = router.urls
