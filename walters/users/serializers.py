@@ -70,7 +70,8 @@ class StaffCreateSerializer(serializers.ModelSerializer):
 
     def validate_role(self, value):
         if value == UserRole.CUSTOMER:
-            raise serializers.ValidationError("Staff role is required")
+            message = "Staff role is required"
+            raise serializers.ValidationError(message)
         return value
 
     def validate(self, attrs):

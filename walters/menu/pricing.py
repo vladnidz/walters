@@ -1,15 +1,13 @@
+from datetime import timedelta
 from decimal import Decimal
 
 from django.utils import timezone
 
 from walters.menu.models import PricingHistory
+from walters.orders.models import OrderItem
 
 
 def calculate_dynamic_price(menu_item, rules):
-    from datetime import timedelta
-
-    from walters.orders.models import OrderItem
-
     now = timezone.now()
     one_hour_ago = now - timedelta(hours=1)
     order_count = OrderItem.objects.filter(

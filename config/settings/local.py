@@ -16,7 +16,7 @@ SECRET_KEY = env(
 ALLOWED_HOSTS = env.list(
     "DJANGO_ALLOWED_HOSTS",
     default=["localhost", "0.0.0.0", "127.0.0.1", "testserver"],
-)  # noqa: S104
+)
 
 # CACHES
 # ------------------------------------------------------------------------------
@@ -66,7 +66,7 @@ if env("USE_DOCKER") == "yes":
     INTERNAL_IPS += [".".join([*ip.split(".")[:-1], "1"]) for ip in ips]
     # RunServerPlus
     # ------------------------------------------------------------------------------
-    # This is a custom setting for RunServerPlus to fix reloader issue in Windows docker environment
+    # Custom RunServerPlus setting for Windows Docker reloader stability.
     # Werkzeug reloader type [auto, watchdog, or stat]
     RUNSERVERPLUS_POLLER_RELOADER_TYPE = "stat"
     # If you have CPU and IO load issues, you can increase this poller interval e.g) 5
