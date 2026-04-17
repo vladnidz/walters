@@ -22,6 +22,9 @@ class RegisterView(APIView):
             error_detail = serializer.errors.get("detail")
             if error_detail:
                 return Response({"detail": error_detail[0]}, status=HTTPStatus.CONFLICT)
+            if "username" in serializer.errors or "email" in serializer.errors:
+                detail = "Username or email already exists"
+                return Response({"detail": detail}, status=HTTPStatus.CONFLICT)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         user = serializer.save()
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
