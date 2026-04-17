@@ -57,7 +57,8 @@ class AnalyticsView(APIView):
 
         top_dishes = (
             OrderItem.objects.filter(order__created_at__gte=since)
-            .values(menu_item_id=F("menu_item__id"), name=F("menu_item__name"))
+            .values("menu_item_id")
+            .annotate(name=F("menu_item__name"))
             .annotate(
                 order_count=Sum("quantity"),
                 revenue=Sum(
@@ -93,8 +94,8 @@ class AnalyticsView(APIView):
         payload = {
             "revenue": {
                 "total": float(
-                    sum((item.total_amount for item in paid_invoices), Decimal("0"))
-                    or 0
+                    paid_invoices.aggregate(total=Sum("total_amount"))["total"]
+                    or Decimal("0")
                 ),
                 "by_day": [
                     {"date": str(item["day"]), "amount": float(item["amount"] or 0)}
