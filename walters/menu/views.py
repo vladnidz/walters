@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from walters.menu.ai import get_recommendations
 from walters.menu.models import MenuItem
 from walters.menu.serializers import MenuItemSerializer
+from walters.users.permissions import IsCustomer
 from walters.users.permissions import IsManager
 
 
@@ -35,15 +36,10 @@ class MenuItemViewSet(viewsets.ModelViewSet):
     @action(
         detail=False,
         methods=["get"],
-        permission_classes=[permissions.IsAuthenticated],
+        permission_classes=[IsCustomer],
         url_path="recommendations",
     )
     def recommendations(self, request):
-        if request.user.role != "customer":
-            return Response(
-                {"detail": "Only customers get recommendations"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
         recommendations = get_recommendations(
             request.user, self.get_queryset().filter(available=True)
         )

@@ -34,5 +34,9 @@ class IsWaiterOrManager(HasRole):
     allowed_roles = (UserRole.WAITER, UserRole.MANAGER)
 
 
+class IsCustomerOrManager(HasRole):
+    allowed_roles = (UserRole.CUSTOMER, UserRole.MANAGER)
+
+
 class IsKitchenStaffOrWaiter(HasRole):
     allowed_roles = (UserRole.KITCHEN_STAFF, UserRole.WAITER)

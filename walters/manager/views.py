@@ -9,9 +9,7 @@ from django.db.models import Sum
 from django.db.models.functions import ExtractHour
 from django.db.models.functions import TruncDate
 from django.utils import timezone
-from rest_framework import permissions
 from rest_framework import serializers
-from rest_framework import status
 from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -20,6 +18,7 @@ from walters.billing.models import Invoice
 from walters.menu.models import PricingRule
 from walters.orders.models import Order
 from walters.orders.models import OrderItem
+from walters.users.permissions import IsManager
 
 
 class PricingRuleSerializer(serializers.ModelSerializer):
@@ -38,15 +37,9 @@ class PricingRuleSerializer(serializers.ModelSerializer):
 
 
 class AnalyticsView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsManager]
 
     def get(self, request):
-        if request.user.role != "manager":
-            return Response(
-                {"detail": "Only managers can view analytics"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
         period = request.query_params.get("period", "day")
         days = {"day": 1, "week": 7, "month": 30}.get(period, 1)
         since = timezone.now() - timedelta(days=days)
@@ -130,32 +123,8 @@ class AnalyticsView(APIView):
 
 class PricingRuleViewSet(viewsets.ModelViewSet):
     serializer_class = PricingRuleSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsManager]
     queryset = PricingRule.objects.all()
-
-    def list(self, request, *args, **kwargs):
-        if request.user.role != "manager":
-            return Response(
-                {"detail": "Only managers can manage pricing rules"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-        return super().list(request, *args, **kwargs)
-
-    def create(self, request, *args, **kwargs):
-        if request.user.role != "manager":
-            return Response(
-                {"detail": "Only managers can manage pricing rules"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-        return super().create(request, *args, **kwargs)
-
-    def destroy(self, request, *args, **kwargs):
-        if request.user.role != "manager":
-            return Response(
-                {"detail": "Only managers can manage pricing rules"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-        return super().destroy(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)

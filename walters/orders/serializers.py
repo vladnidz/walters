@@ -1,3 +1,4 @@
+from django.db import transaction
 from rest_framework import serializers
 
 from walters.menu.models import MenuItem
@@ -88,25 +89,26 @@ class OrderCreateSerializer(serializers.Serializer):
 
     def create(self, validated_data):
         request = self.context["request"]
-        order = Order.objects.create(
-            table=validated_data["table"],
-            customer=request.user,
-            special_requests=validated_data.get("special_requests", ""),
-        )
-
-        for item in validated_data["items"]:
-            menu_item = validated_data["menu_items"][item["menu_item_id"]]
-            OrderItem.objects.create(
-                order=order,
-                menu_item=menu_item,
-                quantity=item["quantity"],
-                price_at_order=menu_item.price,
+        with transaction.atomic():
+            order = Order.objects.create(
+                table=validated_data["table"],
+                customer=request.user,
+                special_requests=validated_data.get("special_requests", ""),
             )
-            menu_item.popularity += item["quantity"]
-            menu_item.save(update_fields=["popularity", "updated_at"])
 
-        order.table.status = "occupied"
-        order.table.save(update_fields=["status", "updated_at"])
+            for item in validated_data["items"]:
+                menu_item = validated_data["menu_items"][item["menu_item_id"]]
+                OrderItem.objects.create(
+                    order=order,
+                    menu_item=menu_item,
+                    quantity=item["quantity"],
+                    price_at_order=menu_item.price,
+                )
+                menu_item.popularity += item["quantity"]
+                menu_item.save(update_fields=["popularity", "updated_at"])
+
+            order.table.status = "occupied"
+            order.table.save(update_fields=["status", "updated_at"])
         return order
 
 
