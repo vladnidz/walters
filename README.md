@@ -1,109 +1,254 @@
-# Walter's
+# Smart Restaurant — AI-Powered Restaurant Management System
 
-Smart Restaurant uses AI to modernize dining. Customers order from digital menus with smart recommendations. Orders go straight to the kitchen with live updates. Also prices adjust automatically - popular items cost more, unpopular ones cost less.
+Fullstack restaurant management platform with role-based workflows, digital ordering, AI-powered recommendations, real-time order processing, billing automation, and analytics dashboards.
 
 [![Built with Cookiecutter Django](https://img.shields.io/badge/built%20with-Cookiecutter%20Django-ff69b4.svg?logo=cookiecutter)](https://github.com/cookiecutter/cookiecutter-django/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
-License: MIT
+## Overview
 
-## Settings
+Smart Restaurant modernizes restaurant operations through a connected workflow for customers, kitchen staff, waiters, and managers.
 
-Moved to [settings](https://cookiecutter-django.readthedocs.io/en/latest/1-getting-started/settings.html).
+Core capabilities include:
+- digital menu and order placement
+- AI dish recommendations with fallback behavior
+- real-time order updates via WebSocket
+- billing and invoice lifecycle automation
+- role-based dashboards and operational analytics
+- Docker-based local and static runtime environments
 
-## Basic Commands
+## Technology Stack
 
-### Smart Restaurant local flow
-
-- Start stack: `make up`
-- Apply migrations: `make migrate`
-- Create superuser: `make superuser`
-- Frontend URL: `http://localhost:3000`
-- Backend API URL: `http://localhost:8000/api/`
-
-### Setting Up Your Users
-
-- To create a **normal user account**, just go to Sign Up and fill out the form. Once you submit it, you'll see a "Verify Your E-mail Address" page. Go to your console to see a simulated email verification message. Copy the link into your browser. Now the user's email should be verified and ready to go.
-
-- To create a **superuser account**, use this command:
-
-      uv run python manage.py createsuperuser
-
-For convenience, you can keep your normal user logged in on Chrome and your superuser logged in on Firefox (or similar), so that you can see how the site behaves for both kinds of users.
-
-### Type checks
-
-Running type checks with mypy:
-
-    uv run mypy walters
-
-### Test coverage
-
-To run the tests, check your test coverage, and generate an HTML coverage report:
-
-    uv run coverage run -m pytest
-    uv run coverage html
-    uv run open htmlcov/index.html
-
-#### Running tests with pytest
-
-    uv run pytest
-
-### Live reloading and Sass CSS compilation
-
-Moved to [Live reloading and SASS compilation](https://cookiecutter-django.readthedocs.io/en/latest/2-local-development/developing-locally.html#using-webpack-or-gulp).
-
-### Celery
-
-This app comes with Celery.
-
-To run a celery worker:
-
-```bash
-cd walters
-uv run celery -A config.celery_app worker -l info
+```text
+┌────────────────┬──────────────────────────────────────────────────────────────────────────────┐
+│      Layer     │                                  Technologies                                │
+├────────────────┼──────────────────────────────────────────────────────────────────────────────┤
+│ Frontend       │ React 18, JavaScript, React Router 6, Axios, Recharts, react-scripts       │
+├────────────────┼──────────────────────────────────────────────────────────────────────────────┤
+│ Backend        │ Python 3.13, Django 5.2, Django REST Framework, Django Channels, Celery     │
+├────────────────┼──────────────────────────────────────────────────────────────────────────────┤
+│ Data           │ PostgreSQL, Redis                                                           │
+├────────────────┼──────────────────────────────────────────────────────────────────────────────┤
+│ Auth           │ DRF TokenAuthentication, role-based permissions                             │
+├────────────────┼──────────────────────────────────────────────────────────────────────────────┤
+│ AI             │ Ollama (llama3.2) + popularity-based fallback                               │
+├────────────────┼──────────────────────────────────────────────────────────────────────────────┤
+│ Real-time      │ WebSocket, Redis channel layer                                              │
+├────────────────┼──────────────────────────────────────────────────────────────────────────────┤
+│ DevOps         │ Docker Compose, Nginx, Mailpit, Flower                                      │
+├────────────────┼──────────────────────────────────────────────────────────────────────────────┤
+│ Quality        │ Pytest, Ruff, mypy, pre-commit                                              │
+└────────────────┴──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Please note: For Celery's import magic to work, it is important _where_ the celery commands are run. If you are in the same folder with _manage.py_, you should be right.
+## Architecture
 
-To run [periodic tasks](https://docs.celeryq.dev/en/stable/userguide/periodic-tasks.html), you'll need to start the celery beat scheduler service. You can start it as a standalone process:
+- Monolithic backend split into domain apps:
+  - `users`
+  - `menu`
+  - `orders`
+  - `billing`
+  - `manager`
+- React SPA frontend with role-based pages and route protection
+- REST API for core business operations
+- WebSocket layer for kitchen, waiter, and order status channels
+- PostgreSQL as the transactional store
+- Redis as broker/result backend and channel layer
+- Celery for background and scheduled tasks
+- Separate Docker Compose flows for local development and static frontend runtime
 
-```bash
-cd walters
-uv run celery -A config.celery_app beat
+## Product Modules
+
+### 1. Authentication & Roles
+- Customer registration with `username`, `email`, `phone`, and password
+- Username/password login
+- Role-based access for:
+  - Customer
+  - Kitchen Staff
+  - Waiter
+  - Manager
+- Manager-only staff account creation
+- Role-aware redirect contract after login
+
+### 2. Menu & AI Recommendations
+- Menu CRUD for managers
+- Category/search/availability filtering
+- AI recommendations based on user order history
+- Fallback recommendations when Ollama is unavailable
+- Dynamic pricing rules and pricing history tracking
+
+### 3. Order Processing
+- Table assignment flow for waiters
+- Order placement for assigned customers only
+- Fixed price capture at order time via `price_at_order`
+- Real-time order progression:
+  - `pending`
+  - `preparing`
+  - `ready`
+  - `delivered`
+- Dedicated kitchen and waiter queues
+
+### 4. Billing
+- Invoice generation from delivered orders
+- Payment status handling (`pending` / `paid`)
+- Automatic table release after successful payment
+- Manager invoice history endpoint
+
+### 5. Manager Analytics
+- Revenue breakdown
+- Top dishes
+- Peak hours
+- Table turnover metrics
+- Dynamic pricing rule management
+
+## Real-Time Features
+
+WebSocket channels:
+- `/ws/orders/{order_id}/`
+- `/ws/kitchen/`
+- `/ws/waiter/`
+
+Real-time behavior includes:
+- customer order status updates
+- kitchen new-order feed
+- waiter ready-order feed
+- token-based websocket authorization with role checks
+
+## Frontend Pages
+
+Implemented pages:
+- `/login`
+- `/register`
+- `/menu`
+- `/order`
+- `/track`
+- `/kitchen`
+- `/waiter`
+- `/manager`
+
+Key reusable UI parts:
+- AI recommendations block
+- analytics chart component
+- menu cards
+- order cards
+- status bar
+- table map
+- protected route wrapper
+
+## API Surface
+
+Representative endpoints:
+
+```text
+POST   /api/auth/register/
+POST   /api/auth/login/
+POST   /api/auth/logout/
+GET    /api/auth/me/
+
+POST   /api/manager/staff/
+GET    /api/manager/invoices/
+GET    /api/manager/analytics/
+CRUD   /api/manager/pricing/
+
+CRUD   /api/menu/
+GET    /api/menu/recommendations/
+
+POST   /api/orders/
+GET    /api/orders/{id}/
+PATCH  /api/orders/{id}/status/
+GET    /api/orders/kitchen/
+GET    /api/orders/waiter/
+
+GET    /api/tables/
+POST   /api/tables/{id}/assign/
+
+GET    /api/billing/invoice/{order_id}/
+POST   /api/billing/invoice/{order_id}/pay/
 ```
 
-or you can embed the beat service inside a worker with the `-B` option (not recommended for production use):
+## Verified Functionality
+
+The current `master` has been validated through runtime and acceptance checks.
+
+Confirmed working:
+- `python manage.py check`
+- `python manage.py migrate`
+- `pytest` (`27 passed`)
+- static frontend routes responding on the runtime stack
+- end-to-end API flow across roles:
+  - manager login and staff creation
+  - customer registration and login
+  - menu item creation and update
+  - table assignment
+  - order placement
+  - kitchen status transitions
+  - waiter delivery
+  - invoice retrieval and payment
+  - automatic table release after payment
+
+## Local Development
+
+### Prerequisites
+- Docker Desktop / Docker Engine
+- Docker Compose
+
+### Local stack
 
 ```bash
-cd walters
-uv run celery -A config.celery_app worker -B -l info
+docker compose -f docker-compose.local.yml up -d
+docker compose -f docker-compose.local.yml exec django python manage.py migrate
+docker compose -f docker-compose.local.yml exec django python manage.py createsuperuser
 ```
 
-### Email Server
+Local services:
+- Frontend (dev): `http://localhost:3000`
+- Backend API: `http://localhost:8000/api/`
+- Mailpit: `http://localhost:8025`
+- Flower: `http://localhost:5555`
 
-In development, it is often nice to be able to see emails that are being sent from your application. For that reason local SMTP server [Mailpit](https://github.com/axllent/mailpit) with a web interface is available as docker container.
+### Static frontend runtime
 
-Container mailpit will start automatically when you will run all docker containers.
-Please check [cookiecutter-django Docker documentation](https://cookiecutter-django.readthedocs.io/en/latest/2-local-development/developing-locally-docker.html) for more details how to start all containers.
+```bash
+docker compose up -d --build frontend
+```
 
-With Mailpit running, to view messages that are sent by your application, open your browser and go to `http://127.0.0.1:8025`
+Static frontend:
+- `http://localhost:3001`
 
-### Sentry
+## Testing & Quality
 
-Sentry is an error logging aggregator service. You can sign up for a free account at <https://sentry.io/signup/?code=cookiecutter> or download and host it yourself.
-The system is set up with reasonable defaults, including 404 logging and integration with the WSGI application.
+```bash
+uv run pytest
+uv run mypy walters
+uv run coverage run -m pytest
+uv run coverage html
+```
 
-You must set the DSN url in production.
+## Project Structure
 
-## Deployment
+```text
+frontend/                     React SPA
+config/                       Django settings, urls, asgi, wsgi
+walters/
+  users/                      auth, roles, permissions
+  menu/                       menu, recommendations, pricing
+  orders/                     order flow, websocket, tables
+  billing/                    invoices and payment flow
+  manager/                    analytics and management endpoints
+compose/                      Dockerfiles and runtime scripts
+qa-reports/                   smoke and audit notes
+```
 
-The following details how to deploy this application.
+## Use Cases
 
-### Heroku
+This project is suitable as a demonstration of experience in:
+- fullstack product development
+- Django + React system integration
+- real-time workflows with WebSocket
+- role-based business systems
+- API design and runtime hardening
+- Dockerized local environments
 
-See detailed [cookiecutter-django Heroku documentation](https://cookiecutter-django.readthedocs.io/en/latest/3-deployment/deployment-on-heroku.html).
+## License
 
-### Docker
-
-See detailed [cookiecutter-django Docker documentation](https://cookiecutter-django.readthedocs.io/en/latest/3-deployment/deployment-with-docker.html).
+MIT
