@@ -12,6 +12,7 @@ export function useWebSocket(path, onMessage) {
   }, [onMessage]);
 
   const connect = useCallback(() => {
+    if (!path) return;
     const token = localStorage.getItem('token');
     const url = `${WS_BASE}${path}${token ? `?token=${token}` : ''}`;
     const ws = new WebSocket(url);

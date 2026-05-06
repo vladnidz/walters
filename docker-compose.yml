@@ -11,10 +11,14 @@ services:
       dockerfile: ./compose/local/django/Dockerfile
     image: walters_local_django
     container_name: walters_local_django
+    restart: on-failure
     depends_on:
-      - postgres
-      - redis
-      - mailpit
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      mailpit:
+        condition: service_started
     volumes:
       - /app/.venv
       - .:/app:z
@@ -32,10 +36,16 @@ services:
     image: walters_production_postgres
     container_name: walters_local_postgres
     volumes:
-      - walters_local_postgres_data:/var/lib/postgresql/18/docker
+      - walters_local_postgres_data:/var/lib/postgresql/data
       - walters_local_postgres_data_backups:/backups
     env_file:
       - ./.envs/.local/.postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   mailpit:
     image: docker.io/axllent/mailpit:latest

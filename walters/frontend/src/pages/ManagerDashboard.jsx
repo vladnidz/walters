@@ -1,9 +1,10 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { getMenu, createMenuItem, updateMenuItem, deleteMenuItem } from '../api/menu';
-import { getAnalytics, createStaff, getPricingRules, createPricingRule, deletePricingRule } from '../api/manager';
+import { getAnalytics, createStaff, getPricingRules, createPricingRule, deletePricingRule, resetSimulation } from '../api/manager';
+import axios from 'axios';
 import { RevenueChart, TopDishesChart, PeakHoursChart } from '../components/AnalyticsChart';
 
-const TABS = ['Menu', 'Staff', 'Pricing', 'Analytics'];
+const TABS = ['Menu', 'Staff', 'Pricing', 'Analytics', 'Simulation'];
 
 const styles = {
   page: { minHeight: '100vh', background: '#f5f5f5' },
@@ -64,7 +65,11 @@ function MenuTab() {
   const [success, setSuccess] = useState('');
 
   const fetchItems = useCallback(() => {
-    getMenu().then((r) => setItems(r.data)).catch(() => {});
+    getMenu().then((r) => {
+      // Handle both flat array and DRF paginated {results: [...]} responses
+      const data = r.data;
+      setItems(Array.isArray(data) ? data : (data.results || []));
+    }).catch(() => {});
   }, []);
 
   useEffect(() => { fetchItems(); }, [fetchItems]);
@@ -386,6 +391,186 @@ function AnalyticsTab() {
   );
 }
 
+const simStyles = {
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14, marginBottom: 20 },
+  liveCard: (color = '#f0f0f0') => ({
+    background: color, borderRadius: 12, padding: '14px 16px',
+    boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
+  }),
+  badge: (trend) => ({
+    display: 'inline-block', padding: '2px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700,
+    background: trend > 0 ? '#d4edda' : trend < 0 ? '#fde8e8' : '#f0f0f0',
+    color: trend > 0 ? '#155724' : trend < 0 ? '#721c24' : '#555',
+    marginLeft: 6,
+  }),
+  cmdBox: {
+    background: '#1e1e2e', color: '#a6e3a1', borderRadius: 8, padding: '12px 16px',
+    fontFamily: 'monospace', fontSize: 12, lineHeight: 1.7, marginBottom: 14,
+    overflowX: 'auto',
+  },
+  statRow: { display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' },
+  stat: { background: '#fff', borderRadius: 10, padding: '10px 18px', flex: 1, minWidth: 100, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  statVal: { fontSize: 22, fontWeight: 800 },
+  statLbl: { fontSize: 11, color: '#888', marginTop: 2 },
+};
+
+function SimulationTab() {
+  const [liveData, setLiveData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [resetting, setResetting] = useState(false);
+  const [resetMsg, setResetMsg] = useState('');
+  const wsRef = useRef(null);
+  const timerRef = useRef(null);
+
+  const fetchLive = useCallback(() => {
+    axios.get('/api/manager/simulation/live/')
+      .then((r) => { setLiveData(r.data); setError(''); })
+      .catch(() => setError('Could not load live data'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    fetchLive();
+    timerRef.current = setInterval(fetchLive, 10000);
+
+    const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    const ws = new WebSocket(`${proto}://${window.location.host}/ws/simulation/`);
+    wsRef.current = ws;
+    ws.onmessage = () => fetchLive();
+    ws.onclose = () => {};
+
+    return () => {
+      clearInterval(timerRef.current);
+      ws.close();
+    };
+  }, [fetchLive]);
+
+  const handleReset = async () => {
+    if (!window.confirm('Reset all demo orders and free all tables? This cannot be undone.')) return;
+    setResetting(true);
+    setResetMsg('');
+    try {
+      const r = await resetSimulation();
+      setResetMsg(r.data.detail);
+      setLiveData(null);
+      fetchLive();
+    } catch (e) {
+      setResetMsg(e.response?.data?.detail || 'Reset failed');
+    } finally {
+      setResetting(false);
+    }
+  };
+
+  const trendArrow = (pct) => (pct > 0 ? '▲' : pct < 0 ? '▼' : '→');
+
+  return (
+    <div>
+      <div style={{ ...styles.card, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ ...styles.sectionTitle, marginBottom: 0 }}>Live Simulation</div>
+        <button style={styles.btn('#e74c3c', resetting)} onClick={handleReset} disabled={resetting}>
+          {resetting ? 'Resetting...' : 'Reset Demo Data'}
+        </button>
+      </div>
+      {resetMsg && <div style={styles.success}>{resetMsg}</div>}
+
+      {loading && <div style={{ padding: 30, textAlign: 'center', color: '#888' }}>Loading live data...</div>}
+      {error && <div style={styles.error}>{error}</div>}
+
+      {liveData && (
+        <>
+          <div style={simStyles.statRow}>
+            {[
+              { val: liveData.active_orders, lbl: 'Active Orders' },
+              { val: liveData.pending_count, lbl: 'Pending' },
+              { val: liveData.preparing_count, lbl: 'Preparing' },
+              { val: liveData.ready_count, lbl: 'Ready' },
+            ].map(({ val, lbl }) => (
+              <div key={lbl} style={simStyles.stat}>
+                <div style={simStyles.statVal}>{val}</div>
+                <div style={simStyles.statLbl}>{lbl}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={styles.card}>
+            <div style={styles.sectionTitle}>
+              Top Dishes — Last {liveData.window_minutes} min
+              <span style={{ fontSize: 11, color: '#aaa', fontWeight: 400, marginLeft: 8 }}>
+                auto-refreshes every 10s
+              </span>
+            </div>
+            {liveData.top_dishes.length === 0 ? (
+              <div style={{ color: '#aaa', fontSize: 13 }}>No order activity yet. Run the simulation first.</div>
+            ) : (
+              <div style={simStyles.grid}>
+                {liveData.top_dishes.map((d) => (
+                  <div key={d.id} style={simStyles.liveCard('#fff')}>
+                    <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>{d.name}</div>
+                    <div style={{ fontSize: 12, color: '#666', marginBottom: 6 }}>{d.category}</div>
+                    <div style={{ fontSize: 13 }}>
+                      <strong>{d.orders_last_window}</strong> orders
+                      <span style={simStyles.badge(d.trend_percent)}>
+                        {trendArrow(d.trend_percent)} {Math.abs(d.trend_percent)}%
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 11, color: '#888', marginTop: 4 }}>
+                      prev: {d.orders_previous_window} → now: {d.orders_last_window}
+                    </div>
+                    <div style={{ fontSize: 12, fontWeight: 600, marginTop: 6 }}>€{d.current_price}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {liveData.recommendations.length > 0 && (
+            <div style={styles.card}>
+              <div style={styles.sectionTitle}>AI Recommendation Candidates</div>
+              <div style={simStyles.grid}>
+                {liveData.recommendations.map((r) => (
+                  <div key={r.id} style={simStyles.liveCard('#f0fdf4')}>
+                    <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>{r.name}</div>
+                    <div style={{ fontSize: 12, color: '#16a34a', marginBottom: 4 }}>
+                      Score: {r.score} &nbsp;
+                      <span style={simStyles.badge(r.trend_percent)}>
+                        {trendArrow(r.trend_percent)} {Math.abs(r.trend_percent)}%
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 11, color: '#555', fontStyle: 'italic' }}>{r.reason}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {liveData.price_changes.length > 0 && (
+            <div style={styles.card}>
+              <div style={styles.sectionTitle}>Dynamic Pricing — Active Changes</div>
+              <div style={simStyles.grid}>
+                {liveData.price_changes.map((p) => (
+                  <div key={p.id} style={simStyles.liveCard('#fffbeb')}>
+                    <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>{p.name}</div>
+                    <div style={{ fontSize: 13 }}>
+                      <span style={{ textDecoration: 'line-through', color: '#888', marginRight: 6 }}>€{p.old_price}</span>
+                      <strong>€{p.current_price}</strong>
+                      <span style={simStyles.badge(p.change_percent)}>+{p.change_percent}%</span>
+                    </div>
+                    <div style={{ fontSize: 11, color: '#555', marginTop: 6, fontStyle: 'italic' }}>{p.reason}</div>
+                    <div style={{ fontSize: 10, color: '#aaa', marginTop: 4 }}>
+                      Rule: &gt;{p.applied_rule.demand_threshold} orders × {p.applied_rule.multiplier}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function ManagerDashboard() {
   const [activeTab, setActiveTab] = useState('Menu');
 
@@ -395,6 +580,7 @@ export default function ManagerDashboard() {
       case 'Staff': return <StaffTab />;
       case 'Pricing': return <PricingTab />;
       case 'Analytics': return <AnalyticsTab />;
+      case 'Simulation': return <SimulationTab />;
       default: return null;
     }
   };

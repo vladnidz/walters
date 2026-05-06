@@ -161,17 +161,17 @@ export default function OrderTracking() {
                 <div style={styles.sectionTitle}>INVOICE</div>
                 <div style={styles.item}>
                   <span>Payment status</span>
-                  <span style={{ fontWeight: 600, color: invoice.payment_status === 'paid' ? '#27ae60' : '#e67e22' }}>
-                    {invoice.payment_status?.toUpperCase()}
+                  <span style={{ fontWeight: 600, color: invoice.status === 'paid' ? '#27ae60' : '#e67e22' }}>
+                    {invoice.status?.toUpperCase()}
                   </span>
                 </div>
                 <div style={styles.total}>Total: ${Number(invoice.total_amount).toFixed(2)}</div>
-                {invoice.payment_status !== 'paid' && (
+                {invoice.status !== 'paid' && (
                   <button style={styles.payBtn(payLoading)} onClick={handlePay} disabled={payLoading}>
                     {payLoading ? 'Processing...' : 'PAY NOW'}
                   </button>
                 )}
-                {invoice.payment_status === 'paid' && (
+                {invoice.status === 'paid' && (
                   <div style={{ color: '#27ae60', fontWeight: 600, textAlign: 'center', marginTop: 10 }}>
                     Payment successful! Thank you.
                   </div>

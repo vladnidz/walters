@@ -6,7 +6,19 @@
       "Bash(tasklist *)",
       "Bash(wmic process *)",
       "Bash(powershell *)",
-      "Bash(taskkill *)"
+      "Bash(taskkill *)",
+      "Bash(python manage.py check --settings=config.settings.local)",
+      "PowerShell(& \".venv\\\\Scripts\\\\python.exe\" manage.py check --settings=config.settings.local 2>&1 | Select-Object -First 80)",
+      "Bash(git ls-tree *)",
+      "Bash(docker exec walters_local_postgres *)",
+      "Bash(findstr \"^/api\")",
+      "Bash(Get-Content \"C:\\\\Users\\\\borin\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-borin-PycharmProjects-walters\\\\2ae35389-793a-439b-aaa1-1f602723995e\\\\tasks\\\\bv9wwij3f.output\")",
+      "Bash(Select-String \"^/api\")",
+      "Bash(Get-ChildItem -Path C:\\\\Users\\\\borin\\\\PycharmProjects\\\\walters -Recurse -Directory)",
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(curl *)",
+      "Bash(python *)",
+      "Bash(Remove-Item *)"
     ]
   }
 }

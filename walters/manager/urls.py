@@ -1,5 +1,21 @@
-from django.urls import path  # noqa: F401
+from django.urls import path
+
+from .views import AnalyticsView
+from .views import InvoiceListView
+from .views import PricingRuleDeleteView
+from .views import PricingRuleListCreateView
+from .views import SimulationLiveView
+from .views import SimulationResetView
+from .views import StaffCreateView
 
 app_name = "manager"
 
-urlpatterns = []
+urlpatterns = [
+    path("analytics/", AnalyticsView.as_view(), name="analytics"),
+    path("staff/", StaffCreateView.as_view(), name="staff-create"),
+    path("invoices/", InvoiceListView.as_view(), name="invoices"),
+    path("pricing/", PricingRuleListCreateView.as_view(), name="pricing-list"),
+    path("pricing/<int:pk>/", PricingRuleDeleteView.as_view(), name="pricing-delete"),
+    path("simulation/live/", SimulationLiveView.as_view(), name="simulation-live"),
+    path("simulation/reset/", SimulationResetView.as_view(), name="simulation-reset"),
+]

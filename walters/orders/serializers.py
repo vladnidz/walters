@@ -2,17 +2,26 @@ from rest_framework import serializers
 from .models import Table, Order, OrderItem
 
 class OrderItemSerializer(serializers.ModelSerializer):
+    name = serializers.SerializerMethodField()
+
+    def get_name(self, obj):
+        return obj.menu_item.name
+
     class Meta:
         model = OrderItem
-        fields = ['menu_item', 'quantity', 'price_at_order']
+        fields = ['menu_item', 'name', 'quantity', 'price_at_order']
         read_only_fields = ['price_at_order']
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, required=False)
+    table_number = serializers.SerializerMethodField()
+
+    def get_table_number(self, obj):
+        return obj.table.table_number if obj.table else None
 
     class Meta:
         model = Order
-        fields = ['id', 'table', 'customer', 'status', 'special_requests', 'items', 'created_at', 'updated_at']
+        fields = ['id', 'table', 'table_number', 'customer', 'status', 'special_requests', 'items', 'created_at', 'updated_at']
         read_only_fields = ['customer', 'status', 'created_at', 'updated_at']
 
     def create(self, validated_data):

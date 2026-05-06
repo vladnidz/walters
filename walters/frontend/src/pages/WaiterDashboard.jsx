@@ -39,7 +39,7 @@ const styles = {
 export default function WaiterDashboard() {
   const [orders, setOrders] = useState([]);
   const [tables, setTables] = useState([]);
-  const [customerId, setCustomerId] = useState('');
+  const [customerUsername, setCustomerUsername] = useState('');
   const [tableId, setTableId] = useState('');
   const [assignLoading, setAssignLoading] = useState(false);
   const [assignError, setAssignError] = useState('');
@@ -82,8 +82,8 @@ export default function WaiterDashboard() {
   const handleAssign = async () => {
     setAssignError('');
     setAssignSuccess('');
-    if (!customerId || !tableId) {
-      setAssignError('Enter both customer ID and table number');
+    if (!customerUsername || !tableId) {
+      setAssignError('Enter both customer username and table number');
       return;
     }
     setAssignLoading(true);
@@ -94,9 +94,9 @@ export default function WaiterDashboard() {
         setAssignLoading(false);
         return;
       }
-      await assignTable(table.id, Number(customerId));
-      setAssignSuccess(`Table ${tableId} assigned to customer ${customerId}`);
-      setCustomerId('');
+      await assignTable(table.id, null, customerUsername);
+      setAssignSuccess(`Table ${tableId} assigned to @${customerUsername}`);
+      setCustomerUsername('');
       setTableId('');
       fetchData();
     } catch (err) {
@@ -144,9 +144,9 @@ export default function WaiterDashboard() {
               <div style={styles.assignRow}>
                 <input
                   style={styles.input}
-                  placeholder="Customer ID"
-                  value={customerId}
-                  onChange={(e) => setCustomerId(e.target.value)}
+                  placeholder="Customer username"
+                  value={customerUsername}
+                  onChange={(e) => setCustomerUsername(e.target.value)}
                   disabled={assignLoading}
                 />
                 <input

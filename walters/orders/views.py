@@ -51,10 +51,24 @@ class OrderViewSet(viewsets.ModelViewSet):
             if not mi.available:
                 return Response({"detail": f"Item {mi.name} not available"}, status=status.HTTP_400_BAD_REQUEST)
                 
-        serializer = self.get_serializer(data={**request.data, "table": table.id})
-        serializer.context['items_data'] = [{'menu_item': MenuItem.objects.get(id=i['menu_item_id']), 'quantity': i['quantity']} for i in items]
+        items_data = [{'menu_item': MenuItem.objects.get(id=i['menu_item_id']), 'quantity': i['quantity']} for i in items]
+        serializer = self.get_serializer(data={"table": table.id, "special_requests": special_requests})
+        serializer.context['items_data'] = items_data
         serializer.is_valid(raise_exception=True)
         self.perform_create(serializer)
+        order = serializer.instance
+
+        from channels.layers import get_channel_layer
+        from asgiref.sync import async_to_sync
+        layer = get_channel_layer()
+        async_to_sync(layer.group_send)('kitchen', {
+            'type': 'new.order',
+            'order_id': order.id,
+            'table_number': table.table_number,
+            'items': [{'name': i['menu_item'].name, 'quantity': i['quantity']} for i in items_data],
+            'created_at': str(order.created_at),
+        })
+
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def perform_create(self, serializer):
@@ -88,8 +102,7 @@ class OrderViewSet(viewsets.ModelViewSet):
             
         order.status = new_status
         order.save()
-        
-        # notify websockets here asynchronously
+
         from channels.layers import get_channel_layer
         from asgiref.sync import async_to_sync
         layer = get_channel_layer()
@@ -97,9 +110,15 @@ class OrderViewSet(viewsets.ModelViewSet):
             "type": "order.update",
             "order_id": order.id,
             "status": order.status,
-            "updated_at": str(order.updated_at)
+            "updated_at": str(order.updated_at),
         })
-        
+        if new_status == 'ready':
+            async_to_sync(layer.group_send)('waiter', {
+                'type': 'order.ready',
+                'order_id': order.id,
+                'table_number': order.table.table_number,
+            })
+
         return Response({"id": order.id, "status": order.status, "updated_at": order.updated_at})
 
     @action(detail=False, methods=['get'])
@@ -116,9 +135,19 @@ class OrderViewSet(viewsets.ModelViewSet):
 class TableViewSet(viewsets.ModelViewSet):
     queryset = Table.objects.all()
     serializer_class = TableSerializer
+    pagination_class = None
 
     def get_permissions(self):
+        if self.action == 'my_table':
+            return [permissions.IsAuthenticated()]
         return [IsRole(['waiter', 'manager'])()]
+
+    @action(detail=False, methods=['get'], url_path='my')
+    def my_table(self, request):
+        table = Table.objects.filter(assigned_customer=request.user).first()
+        if not table:
+            return Response({"table": None})
+        return Response({"table": self.get_serializer(table).data})
 
     @action(detail=True, methods=['post'], url_path='assign')
     def assign(self, request, pk=None):
@@ -126,11 +155,15 @@ class TableViewSet(viewsets.ModelViewSet):
         if table.status != 'free':
             return Response({"detail": "Table is not free"}, status=status.HTTP_400_BAD_REQUEST)
         
-        customer_id = request.data.get('customer_id')
         from django.contrib.auth import get_user_model
         User = get_user_model()
+        username = request.data.get('username')
+        customer_id = request.data.get('customer_id')
         try:
-            customer = User.objects.get(id=customer_id)
+            if username:
+                customer = User.objects.get(username=username)
+            else:
+                customer = User.objects.get(id=customer_id)
         except User.DoesNotExist:
             return Response({"detail": "Customer not found"}, status=status.HTTP_400_BAD_REQUEST)
             

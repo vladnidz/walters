@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { placeOrder } from '../api/orders';
+import { getMyTable } from '../api/tables';
 
 const styles = {
   page: { minHeight: '100vh', background: '#f5f5f5' },
@@ -14,7 +15,9 @@ const styles = {
   },
   backBtn: { background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', padding: 0 },
   title: { fontWeight: 700, fontSize: 18 },
-  tableInfo: { fontSize: 13, color: '#888', marginLeft: 'auto' },
+  tableInfo: { fontSize: 13, color: '#888', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 },
+  refreshBtn: { background: 'none', border: '1px solid #ddd', borderRadius: 6, fontSize: 12, padding: '3px 8px', cursor: 'pointer', color: '#555' },
+  noTable: { fontSize: 13, color: '#e74c3c', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 },
   content: { padding: 20, maxWidth: 500, margin: '0 auto' },
   card: {
     background: '#fff',
@@ -84,17 +87,32 @@ export default function OrderPlacement() {
   const [tableNumber, setTableNumber] = useState(null);
   const [specialRequests, setSpecialRequests] = useState('');
   const [loading, setLoading] = useState(false);
+  const [tableLoading, setTableLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const fetchTable = () => {
+    setTableLoading(true);
+    getMyTable().then((res) => {
+      const table = res.data.table;
+      if (table) {
+        setTableId(table.id);
+        setTableNumber(table.table_number);
+      } else {
+        setTableId(null);
+        setTableNumber(null);
+      }
+    }).catch((err) => {
+      const msg = err.response?.data?.detail || err.message || 'Unknown error';
+      setError(`Could not fetch table: ${msg}`);
+    }).finally(() => setTableLoading(false));
+  };
 
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('cart') || '[]');
       setCart(saved);
-      const tid = localStorage.getItem('table_id');
-      const tnum = localStorage.getItem('table_number');
-      if (tid) setTableId(Number(tid));
-      if (tnum) setTableNumber(tnum);
     } catch (_) {}
+    fetchTable();
   }, []);
 
   const updateQty = (id, delta) => {
@@ -140,7 +158,19 @@ export default function OrderPlacement() {
       <div style={styles.header}>
         <button style={styles.backBtn} onClick={() => navigate('/menu')}>←</button>
         <div style={styles.title}>PLACE ORDER</div>
-        {tableNumber && <div style={styles.tableInfo}>Table: {tableNumber}</div>}
+        {tableLoading ? (
+          <div style={styles.tableInfo}>Checking table...</div>
+        ) : tableNumber ? (
+          <div style={styles.tableInfo}>
+            Table: {tableNumber}
+            <button style={styles.refreshBtn} onClick={fetchTable}>↻</button>
+          </div>
+        ) : (
+          <div style={styles.noTable}>
+            No table assigned
+            <button style={styles.refreshBtn} onClick={fetchTable}>↻ Refresh</button>
+          </div>
+        )}
       </div>
 
       <div style={styles.content}>
