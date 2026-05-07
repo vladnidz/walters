@@ -118,6 +118,10 @@ select = [
 ]
 ignore = [
     "S101", # Use of assert detected https://docs.astral.sh/ruff/rules/assert/
+    "EXE002", # Docker Desktop on Windows mounts source files as executable.
+    "COM812", # Avoid conflicts with ruff format.
+    "DJ001", # Existing Django models already use nullable string fields.
+    "ERA001", # Demo seed category headers are intentional comments.
     "RUF012", # Mutable class attributes should be annotated with `typing.ClassVar`
     "SIM102", # sometimes it's better to nest
     # of types for comparison.

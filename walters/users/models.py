@@ -1,4 +1,3 @@
-
 from typing import ClassVar
 
 from django.contrib.auth.models import AbstractUser
@@ -22,7 +21,9 @@ class User(AbstractUser):
     first_name = None  # type: ignore[assignment]
     last_name = None  # type: ignore[assignment]
     email = EmailField(_("email address"), unique=True)
-    username = CharField(_("username"), max_length=150, unique=True, null=True, blank=True)
+    username = CharField(
+        _("username"), max_length=150, unique=True, null=True, blank=True
+    )
     phone = CharField(max_length=20, blank=True, null=True)
     ROLE_CHOICES = [
         ("customer", "customer"),

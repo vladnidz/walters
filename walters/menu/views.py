@@ -32,7 +32,7 @@ class MenuItemListView(APIView):
                     "available": item.available,
                 }
                 for item in items
-            ]
+            ],
         )
 
     def post(self, request):
@@ -85,7 +85,7 @@ class MenuItemDetailView(APIView):
                 "category": item.category,
                 "image_url": item.image_url,
                 "available": item.available,
-            }
+            },
         )
 
     def patch(self, request, pk):
@@ -98,7 +98,14 @@ class MenuItemDetailView(APIView):
         if not item:
             return Response({"detail": "Not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        for field in ["name", "description", "price", "category", "image_url", "available"]:
+        for field in [
+            "name",
+            "description",
+            "price",
+            "category",
+            "image_url",
+            "available",
+        ]:
             if field in request.data:
                 setattr(item, field, request.data[field])
         item.save()
@@ -111,7 +118,7 @@ class MenuItemDetailView(APIView):
                 "category": item.category,
                 "image_url": item.image_url,
                 "available": item.available,
-            }
+            },
         )
 
     def delete(self, request, pk):
@@ -135,7 +142,10 @@ class RecommendationsView(APIView):
 
     def get(self, request):
         if request.user.role != "customer":
-            return Response({"detail": "Only customers get recommendations"}, status=status.HTTP_403_FORBIDDEN)
+            return Response(
+                {"detail": "Only customers get recommendations"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         available_items = MenuItem.objects.filter(available=True)
         recs = get_recommendations(request.user, available_items)
@@ -144,11 +154,19 @@ class RecommendationsView(APIView):
         for r in recs:
             if isinstance(r, MenuItem):
                 formatted_recs.append(
-                    {"id": r.id, "name": r.name, "price": str(r.price), "reason": "Popular item"}
+                    {
+                        "id": r.id,
+                        "name": r.name,
+                        "price": str(r.price),
+                        "reason": "Popular item",
+                    },
                 )
             else:
                 formatted_recs.append(r)
 
-        specials = [{"id": mi.id, "name": mi.name, "price": str(mi.price)} for mi in available_items[:2]]
+        specials = [
+            {"id": mi.id, "name": mi.name, "price": str(mi.price)}
+            for mi in available_items[:2]
+        ]
 
         return Response({"recommendations": formatted_recs, "daily_specials": specials})

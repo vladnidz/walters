@@ -18,13 +18,19 @@ class InvoiceView(APIView):
         try:
             order = Order.objects.get(id=order_id)
         except Order.DoesNotExist:
-            return Response({"detail": "Order not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": "Order not found"}, status=status.HTTP_404_NOT_FOUND
+            )
 
         if request.user.role == "customer" and order.customer != request.user:
-            return Response({"detail": "Not your order"}, status=status.HTTP_403_FORBIDDEN)
+            return Response(
+                {"detail": "Not your order"}, status=status.HTTP_403_FORBIDDEN
+            )
 
         total = sum(item.quantity * item.price_at_order for item in order.items.all())
-        invoice, _ = Invoice.objects.get_or_create(order=order, defaults={"total_amount": total})
+        invoice, _ = Invoice.objects.get_or_create(
+            order=order, defaults={"total_amount": total}
+        )
 
         return Response(
             {
@@ -42,7 +48,7 @@ class InvoiceView(APIView):
                     }
                     for item in order.items.select_related("menu_item").all()
                 ],
-            }
+            },
         )
 
 
@@ -54,18 +60,26 @@ class PayInvoiceView(APIView):
         try:
             order = Order.objects.get(id=order_id)
         except Order.DoesNotExist:
-            return Response({"detail": "Order not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": "Order not found"}, status=status.HTTP_404_NOT_FOUND
+            )
 
         if request.user.role == "customer" and order.customer != request.user:
-            return Response({"detail": "Not your order"}, status=status.HTTP_403_FORBIDDEN)
+            return Response(
+                {"detail": "Not your order"}, status=status.HTTP_403_FORBIDDEN
+            )
 
         try:
             invoice = Invoice.objects.get(order=order)
         except Invoice.DoesNotExist:
-            return Response({"detail": "Invoice not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": "Invoice not found"}, status=status.HTTP_404_NOT_FOUND
+            )
 
         if invoice.status == "paid":
-            return Response({"detail": "Invoice already paid"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"detail": "Invoice already paid"}, status=status.HTTP_400_BAD_REQUEST
+            )
 
         invoice.status = "paid"
         invoice.paid_at = timezone.now()
@@ -76,4 +90,6 @@ class PayInvoiceView(APIView):
         table.assigned_customer = None
         table.save()
 
-        return Response({"id": invoice.id, "status": invoice.status, "paid_at": invoice.paid_at})
+        return Response(
+            {"id": invoice.id, "status": invoice.status, "paid_at": invoice.paid_at}
+        )
