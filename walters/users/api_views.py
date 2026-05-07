@@ -18,7 +18,7 @@ class RegisterView(APIView):
         email = request.data.get("email")
         password = request.data.get("password")
         name = request.data.get("name", "")
-        role = request.data.get("role", "customer")
+        role = "customer"
         username = request.data.get("username") or None
         phone = request.data.get("phone") or None
 
@@ -27,10 +27,6 @@ class RegisterView(APIView):
                 {"detail": "Email and password required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
-        valid_roles = ["customer", "kitchen_staff", "waiter", "manager"]
-        if role not in valid_roles:
-            return Response({"detail": "Invalid role"}, status=status.HTTP_400_BAD_REQUEST)
 
         if User.objects.filter(email=email).exists():
             return Response(
@@ -45,15 +41,24 @@ class RegisterView(APIView):
             )
 
         user = User.objects.create_user(
-            email=email, password=password, name=name, role=role,
-            username=username, phone=phone,
+            email=email,
+            password=password,
+            name=name,
+            role=role,
+            username=username,
+            phone=phone,
         )
         token, _ = Token.objects.get_or_create(user=user)
 
         return Response(
             {
                 "token": token.key,
-                "user": {"id": user.id, "email": user.email, "name": user.name, "role": user.role},
+                "user": {
+                    "id": user.id,
+                    "email": user.email,
+                    "name": user.name,
+                    "role": user.role,
+                },
             },
             status=status.HTTP_201_CREATED,
         )
@@ -78,20 +83,30 @@ class LoginView(APIView):
             try:
                 email = User.objects.get(username=identifier).email
             except User.DoesNotExist:
-                return Response({"detail": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
+                return Response(
+                    {"detail": "Invalid credentials"},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
 
         user = authenticate(request, email=email, password=password)
 
         if not user:
-            return Response({"detail": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response(
+                {"detail": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED
+            )
 
         token, _ = Token.objects.get_or_create(user=user)
 
         return Response(
             {
                 "token": token.key,
-                "user": {"id": user.id, "email": user.email, "name": user.name, "role": user.role},
-            }
+                "user": {
+                    "id": user.id,
+                    "email": user.email,
+                    "name": user.name,
+                    "role": user.role,
+                },
+            },
         )
 
 
@@ -110,4 +125,6 @@ class MeView(APIView):
 
     def get(self, request):
         user = request.user
-        return Response({"id": user.id, "email": user.email, "name": user.name, "role": user.role})
+        return Response(
+            {"id": user.id, "email": user.email, "name": user.name, "role": user.role}
+        )
