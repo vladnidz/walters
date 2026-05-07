@@ -1,8 +1,19 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { getMenu, createMenuItem, updateMenuItem, deleteMenuItem } from '../api/menu';
-import { getAnalytics, createStaff, getPricingRules, createPricingRule, deletePricingRule, resetSimulation } from '../api/manager';
-import axios from 'axios';
+import {
+  createPricingRule,
+  createStaff,
+  deletePricingRule,
+  getAnalytics,
+  getPricingRules,
+  getSimulationLive,
+  getSimulationStatus,
+  resetSimulation,
+  startSimulation,
+  stopSimulation,
+} from '../api/manager';
 import { RevenueChart, TopDishesChart, PeakHoursChart } from '../components/AnalyticsChart';
+import { useWebSocket } from '../hooks/useWebSocket';
 
 const TABS = ['Menu', 'Staff', 'Pricing', 'Analytics', 'Simulation'];
 
@@ -419,44 +430,88 @@ function SimulationTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [resetting, setResetting] = useState(false);
-  const [resetMsg, setResetMsg] = useState('');
-  const wsRef = useRef(null);
-  const timerRef = useRef(null);
+  const [actionMsg, setActionMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [simForm, setSimForm] = useState({ orders: 120, interval: 0.15 });
+  const [simStatus, setSimStatus] = useState({ running: false, state: 'IDLE' });
 
   const fetchLive = useCallback(() => {
-    axios.get('/api/manager/simulation/live/')
+    getSimulationLive()
       .then((r) => { setLiveData(r.data); setError(''); })
       .catch(() => setError('Could not load live data'))
       .finally(() => setLoading(false));
   }, []);
 
+  const fetchStatus = useCallback(() => {
+    getSimulationStatus()
+      .then((r) => setSimStatus(r.data))
+      .catch(() => setSimStatus({ running: false, state: 'UNKNOWN' }));
+  }, []);
+
+  useWebSocket('/ws/simulation/', () => {
+    fetchLive();
+    fetchStatus();
+  });
+
   useEffect(() => {
     fetchLive();
-    timerRef.current = setInterval(fetchLive, 10000);
-
-    const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${proto}://${window.location.host}/ws/simulation/`);
-    wsRef.current = ws;
-    ws.onmessage = () => fetchLive();
-    ws.onclose = () => {};
+    fetchStatus();
+    const timer = setInterval(() => {
+      fetchLive();
+      fetchStatus();
+    }, 10000);
 
     return () => {
-      clearInterval(timerRef.current);
-      ws.close();
+      clearInterval(timer);
     };
-  }, [fetchLive]);
+  }, [fetchLive, fetchStatus]);
+
+  const handleStart = async () => {
+    setBusy(true);
+    setActionMsg('');
+    try {
+      const r = await startSimulation({
+        orders: Number(simForm.orders),
+        interval: Number(simForm.interval),
+      });
+      setActionMsg(r.data.detail);
+      fetchLive();
+      fetchStatus();
+    } catch (e) {
+      setActionMsg(e.response?.data?.detail || 'Could not start simulation');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleStop = async () => {
+    setBusy(true);
+    setActionMsg('');
+    try {
+      const r = await stopSimulation();
+      setActionMsg(r.data.detail);
+      fetchStatus();
+    } catch (e) {
+      setActionMsg(e.response?.data?.detail || 'Could not stop simulation');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleReset = async () => {
-    if (!window.confirm('Reset all demo orders and free all tables? This cannot be undone.')) return;
+    if (!window.confirm('Reset demo orders and free demo tables?')) return;
     setResetting(true);
-    setResetMsg('');
+    setActionMsg('');
     try {
       const r = await resetSimulation();
-      setResetMsg(r.data.detail);
+      setActionMsg(
+        `${r.data.detail} Orders: ${r.data.orders_deleted}, invoices: ${r.data.invoices_deleted}, tables: ${r.data.tables_freed}.`
+      );
       setLiveData(null);
       fetchLive();
+      fetchStatus();
     } catch (e) {
-      setResetMsg(e.response?.data?.detail || 'Reset failed');
+      setActionMsg(e.response?.data?.detail || 'Reset failed');
     } finally {
       setResetting(false);
     }
@@ -466,13 +521,50 @@ function SimulationTab() {
 
   return (
     <div>
-      <div style={{ ...styles.card, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ ...styles.sectionTitle, marginBottom: 0 }}>Live Simulation</div>
-        <button style={styles.btn('#e74c3c', resetting)} onClick={handleReset} disabled={resetting}>
-          {resetting ? 'Resetting...' : 'Reset Demo Data'}
-        </button>
+      <div style={styles.card}>
+        <div style={{ ...styles.sectionTitle, marginBottom: 12 }}>Live Simulation</div>
+        <div style={styles.row}>
+          <div style={{ flex: 1, minWidth: 120 }}>
+            <input
+              style={styles.input}
+              type="number"
+              min="1"
+              max="500"
+              value={simForm.orders}
+              onChange={(e) => setSimForm((prev) => ({ ...prev, orders: e.target.value }))}
+              disabled={busy || simStatus.running}
+              aria-label="Simulation orders"
+            />
+          </div>
+          <div style={{ flex: 1, minWidth: 120 }}>
+            <input
+              style={styles.input}
+              type="number"
+              min="0"
+              max="10"
+              step="0.05"
+              value={simForm.interval}
+              onChange={(e) => setSimForm((prev) => ({ ...prev, interval: e.target.value }))}
+              disabled={busy || simStatus.running}
+              aria-label="Simulation interval"
+            />
+          </div>
+          <button style={styles.btn('#16a34a', busy || simStatus.running)} onClick={handleStart} disabled={busy || simStatus.running}>
+            {simStatus.running ? 'Running' : 'Start'}
+          </button>
+          <button style={styles.btn('#f59e0b', busy || !simStatus.running)} onClick={handleStop} disabled={busy || !simStatus.running}>
+            Stop
+          </button>
+          <button style={styles.btn('#e74c3c', resetting)} onClick={handleReset} disabled={resetting}>
+            {resetting ? 'Resetting...' : 'Reset Demo Data'}
+          </button>
+        </div>
+        <div style={{ fontSize: 12, color: '#666' }}>
+          Status: <strong>{simStatus.state || 'IDLE'}</strong>
+          {simStatus.task_id ? ` (${simStatus.task_id.slice(0, 8)})` : ''}
+        </div>
       </div>
-      {resetMsg && <div style={styles.success}>{resetMsg}</div>}
+      {actionMsg && <div style={styles.success}>{actionMsg}</div>}
 
       {loading && <div style={{ padding: 30, textAlign: 'center', color: '#888' }}>Loading live data...</div>}
       {error && <div style={styles.error}>{error}</div>}

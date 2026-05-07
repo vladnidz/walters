@@ -1,6 +1,10 @@
 import { useEffect, useRef, useCallback } from 'react';
 
-const WS_BASE = process.env.REACT_APP_WS_URL || 'ws://localhost:8000';
+const getWebSocketBase = () => {
+  if (process.env.REACT_APP_WS_URL) return process.env.REACT_APP_WS_URL;
+  const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+  return `${proto}://${window.location.host}`;
+};
 
 export function useWebSocket(path, onMessage) {
   const wsRef = useRef(null);
@@ -14,7 +18,7 @@ export function useWebSocket(path, onMessage) {
   const connect = useCallback(() => {
     if (!path) return;
     const token = localStorage.getItem('token');
-    const url = `${WS_BASE}${path}${token ? `?token=${token}` : ''}`;
+    const url = `${getWebSocketBase()}${path}${token ? `?token=${token}` : ''}`;
     const ws = new WebSocket(url);
     wsRef.current = ws;
 

@@ -107,7 +107,10 @@ export default function CustomerMenu() {
     if (q) params.search = q;
     if (cat) params.category = cat;
     getMenu(params)
-      .then((res) => setItems(res.data))
+      .then((res) => {
+        const data = res.data;
+        setItems(Array.isArray(data) ? data : (data.results || []));
+      })
       .catch(() => setItems([]))
       .finally(() => setLoading(false));
   }, []);

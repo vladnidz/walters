@@ -21,5 +21,14 @@ export const deletePricingRule = (id) =>
 export const getSimulationLive = () =>
   axios.get('/api/manager/simulation/live/');
 
+export const startSimulation = (data) =>
+  axios.post('/api/manager/simulation/start/', data);
+
+export const stopSimulation = () =>
+  axios.post('/api/manager/simulation/stop/');
+
+export const getSimulationStatus = () =>
+  axios.get('/api/manager/simulation/status/');
+
 export const resetSimulation = () =>
   axios.post('/api/manager/simulation/reset/');
